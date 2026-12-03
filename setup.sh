@@ -74,8 +74,8 @@ if command -v matugen >/dev/null 2>&1; then
   if command -v just >/dev/null 2>&1; then
     just build-qsh >/dev/null
   elif command -v go >/dev/null 2>&1; then
-    go build -trimpath -ldflags="-s -w" \
-      -o "${HOME}/.local/bin/qsh" "$DOTFILES/quickshell/scripts/qsh.go"
+    (cd "$DOTFILES/quickshell/scripts" && go build -trimpath -ldflags="-s -w" \
+      -o "${HOME}/.local/bin/qsh" ./cmd/qsh)
   fi
 
   if [ -x "${HOME}/.local/bin/qsh" ]; then

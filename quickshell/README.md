@@ -45,7 +45,8 @@ quickshell/
 ├── widgets/            # Blocks: Clock, StatusButtons, ContextMenu, FooterHints
 ├── panels/             # Top, Right, Left, Bottom surfaces plus overlays
 └── scripts/
-    └── qsh.go          # Source of the qsh command
+    ├── cmd/qsh/        # Thin qsh entrypoint (arg routing + exit code)
+    └── internal/       # Subcommands, theme pipeline, tool adapters
 ```
 
 Matugen owns these files:
@@ -96,6 +97,9 @@ just build-qsh
 ```
 
 It builds `qsh` and installs it at `~/.local/bin/qsh`.
+
+Run `just test-qsh` for the Go test suite, or `just check-qsh` to also check
+formatting and run `go vet`.
 
 **Note:**
 

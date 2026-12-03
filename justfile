@@ -23,7 +23,15 @@ nvim-test-file file:
 # ─── qsh (Quickshell TUI shell CLI) ────────────────────────────────────
 # Build the qsh CLI into ~/.local/bin (replaces the old finder/socket recipes)
 build-qsh:
-  go build -trimpath -ldflags="-s -w" -o {{ home_directory() }}/.local/bin/qsh quickshell/scripts/qsh.go
+  cd quickshell/scripts && go build -trimpath -ldflags="-s -w" -o {{ home_directory() }}/.local/bin/qsh ./cmd/qsh
+
+# Run the qsh test suite
+test-qsh:
+  cd quickshell/scripts && go test ./...
+
+# Format, vet, and test everything under quickshell/scripts
+check-qsh:
+  cd quickshell/scripts && test -z "$(gofmt -l .)" && go vet ./... && go test ./...
 
 system-setup:
   xdg-mime default yazi.desktop inode/directory
