@@ -7,10 +7,11 @@
   --qsh-font: "DepartureMono Nerd Font", monospace;
 }
 
-*,
+*:not(i),
 *::before,
 *::after {
   font-family: var(--qsh-font) !important;
+  border-radius: 0px !important;
 }
 
 @-moz-document url-prefix("about:") {
