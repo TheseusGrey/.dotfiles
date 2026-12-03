@@ -83,8 +83,8 @@ hl.bind(
 -- Media control
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Play audio" })
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Pause audio" })
-hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true, "Next audio" })
-hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true, "Prev audio" })
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Next audio" })
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true, description = "Prev audio" })
 
 -- Brightness control
 hl.bind(
@@ -106,8 +106,8 @@ hl.bind(
 hl.bind("Print", hl.dsp.exec_cmd("~/.dotfiles/bin/capture.sh ScreenShot"), { description = "Print Screen" })
 
 -- Custom scripts
-hl.bind(mainMod .. " + ALT + G", hl.dsp.exec_cmd("gamemode.sh"))
-hl.bind(mainMod .. " + K", hl.dsp.exec_cmd("keyboardswitch.sh"))
+hl.bind(mainMod .. " + ALT + G", hl.dsp.exec_cmd("gamemode.sh"), { description = "Game mode" })
+hl.bind(mainMod .. " + K", hl.dsp.exec_cmd("keyboardswitch.sh"), { description = "Switch keyboard layout" })
 
 -- Move/Change window focus
 hl.bind(mainMod .. " + H", hl.dsp.focus({ direction = "l" }), { description = "Focus left" })

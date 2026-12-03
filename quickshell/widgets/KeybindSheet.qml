@@ -9,7 +9,8 @@ import qs.components as Tui
 // Uses `hyprctl -j binds` to always reflect the actual configuration.
 // Groups binds by dispatcher category. Scrollable.
 //
-// Key names shown in accent color (bold), descriptions in muted.
+// Each row is `[key] + [key] → action`: the chord is drawn as keycaps and an
+// arrow points at its description, so the key↔action pairing is unambiguous.
 Item {
     id: root
 
@@ -37,9 +38,18 @@ Item {
         77: "super+shift+ctrl+alt"
     })
 
-    // Dispatcher → friendly category name
+    // Dispatcher → friendly category name.
+    // Classic hyprlang names and Lua dispatcher names both appear here;
+    // `dispatcherName()` normalises the two forms before lookup.
     readonly property var categoryMap: ({
         "exec": "apps & scripts",
+        "exec_cmd": "apps & scripts",
+        "focus": "navigation",
+        "move": "windows",
+        "drag": "windows",
+        "resize": "windows",
+        "close": "windows",
+        "layout": "windows",
         "workspace": "navigation",
         "movetoworkspace": "navigation",
         "movetoworkspacesilent": "navigation",
@@ -85,6 +95,16 @@ Item {
     }
 
     // ─── Parse the bind list ─────────────────────────────────────────
+    // Hyprland reports dispatchers differently per config provider:
+    //   hyprlang: "focus" / "exec"
+    //   lua:      "HL.Dispatcher(focus)" / "HL.Dispatcher(exec_cmd)"
+    // Normalise both so grouping and fallback descriptions keep working.
+    function dispatcherName(raw) {
+        const value = (raw || "").toLowerCase();
+        const lua = /^hl\.dispatcher\(([^)]+)\)$/.exec(value);
+        return lua ? lua[1] : value;
+    }
+
     function parseBinds(binds) {
         try {
             let categories = {};
@@ -93,9 +113,9 @@ Item {
                 const bind = binds[i];
                 const modMask = bind.modmask || 0;
                 const key = bind.key || (bind.keycode ? "code:" + bind.keycode : "");
-                const dispatcher = (bind.dispatcher || "").toLowerCase();
-                const arg = bind.arg || "";
-                const desc = bind.description || "";
+                const dispatcher = root.dispatcherName(bind.dispatcher);
+                const arg = bind.arg == null ? "" : String(bind.arg);
+                const desc = bind.description ? String(bind.description) : "";
 
                 if (key === "") continue;
 
@@ -109,7 +129,7 @@ Item {
                 // Build description
                 let description = desc;
                 if (!description) {
-                    if (dispatcher === "exec") {
+                    if (dispatcher === "exec" || dispatcher === "exec_cmd") {
                         // Clean up command for display
                         let cmd = arg;
                         cmd = cmd.replace(/^~\/.dotfiles\/bin\//, "");
@@ -128,7 +148,7 @@ Item {
                         description = "move window " + arg;
                     } else if (dispatcher === "resizeactive") {
                         description = "resize " + arg;
-                    } else if (dispatcher === "killactive" || dispatcher === "closewindow") {
+                    } else if (dispatcher === "killactive" || dispatcher === "closewindow" || dispatcher === "close") {
                         description = "close window";
                     } else if (dispatcher === "togglefloating") {
                         description = "toggle float";
@@ -139,6 +159,12 @@ Item {
                     } else {
                         description = dispatcher + (arg ? " " + arg : "");
                     }
+                }
+
+                // Lua `focus` also covers directional window focus, which
+                // belongs with the window group rather than navigation.
+                if (dispatcher === "focus" && /^focus (left|right|up|down)/i.test(description)) {
+                    category = "windows";
                 }
 
                 // Skip mouse binds that are just move/resize drag
@@ -253,37 +279,39 @@ Item {
                             model: modelData.binds
 
                             RowLayout {
+                                id: bindRow
                                 required property var modelData
                                 Layout.fillWidth: true
-                                spacing: 4
+                                spacing: Theme.panelPadding
 
-                                // Key name (bold, accent)
-                                Text {
-                                    text: modelData.key
-                                    color: Theme.accent
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeSmall
-                                    font.bold: true
-                                    Layout.preferredWidth: 120
-                                    Layout.maximumWidth: 130
-                                    horizontalAlignment: Text.AlignRight
-                                    elide: Text.ElideRight
+                                // Key chord as keycaps, in a fixed column so the
+                                // action descriptions line up like a table.
+                                Item {
+                                    Layout.preferredWidth: 175
+                                    Layout.alignment: Qt.AlignTop
+                                    implicitHeight: keyCombo.implicitHeight
+
+                                    Tui.TuiKeyCombo {
+                                        id: keyCombo
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        keys: bindRow.modelData.key
+                                    }
                                 }
 
-                                // Separator dot
-                                Text {
-                                    text: "·"
-                                    color: Theme.border
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeSmall
+                                // Direction of the relationship: keys → action.
+                                Tui.TuiText {
+                                    text: "→"
+                                    textColor: Theme.border
+                                    variant: "small"
+                                    Layout.alignment: Qt.AlignVCenter
                                 }
 
-                                // Description
-                                Text {
-                                    text: modelData.desc
-                                    color: Theme.textMuted
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeSmall
+                                // Action description
+                                Tui.TuiText {
+                                    text: bindRow.modelData.desc
+                                    textColor: Theme.textMuted
+                                    variant: "small"
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                 }

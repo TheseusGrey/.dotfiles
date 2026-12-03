@@ -114,12 +114,14 @@ Item {
                 const mods = root.modMaskToString(b.modmask || 0);
                 const key = b.key || "";
                 const combo = mods ? mods + " + " + key : key;
-                const desc = b.description || root.dispatcherDescription(b.dispatcher, b.arg);
+                const dispatcher = root.dispatcherName(b.dispatcher);
+                const arg = b.arg == null ? "" : String(b.arg);
+                const desc = b.description || root.dispatcherDescription(dispatcher, arg);
                 result.push({
                     name: combo,
                     subtitle: desc,
-                    dispatcher: b.dispatcher,
-                    arg: b.arg
+                    dispatcher: dispatcher,
+                    arg: arg
                 });
             }
             root.allKeybinds = result;
@@ -128,6 +130,13 @@ Item {
             root.allKeybinds = [];
         }
         if (root.panelOpen && root.currentMode === "keybinds") root.updateFilter();
+    }
+
+    // Hyprland reports `focus` for hyprlang and `HL.Dispatcher(focus)` for lua.
+    function dispatcherName(raw) {
+        const value = (raw || "").toLowerCase();
+        const lua = /^hl\.dispatcher\(([^)]+)\)$/.exec(value);
+        return lua ? lua[1] : value;
     }
 
     function modMaskToString(mask) {
@@ -141,17 +150,24 @@ Item {
 
     function dispatcherDescription(dispatcher, arg) {
         switch (dispatcher) {
-            case "exec": return arg ? arg.split("/").pop().split(" ")[0] : "run command";
-            case "killactive": return "close window";
-            case "movefocus": return "focus " + arg;
+            case "exec":
+            case "exec_cmd":
+                return arg ? arg.split("/").pop().split(" ")[0] : "run command";
+            case "killactive":
+            case "closewindow":
+            case "close": return "close window";
+            case "movefocus":
+            case "focus": return "focus " + arg;
             case "workspace": return "workspace " + arg;
             case "movetoworkspace": return "move to ws " + arg;
-            case "movewindow": return "move window " + arg;
-            case "resizeactive": return "resize window";
+            case "movewindow":
+            case "move": return "move window " + arg;
+            case "resizeactive":
+            case "resize": return "resize window";
             case "togglefloating": return "toggle float";
             case "fullscreen": return "fullscreen";
-            case "togglesplit": return "toggle split";
-            case "movewindow": return "move window " + arg;
+            case "togglesplit":
+            case "layout": return "toggle split";
             default: return dispatcher + (arg ? " " + arg : "");
         }
     }

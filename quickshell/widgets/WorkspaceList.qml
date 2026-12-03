@@ -79,6 +79,38 @@ ColumnLayout {
         return "";  // fallback generic window icon
     }
 
+    // Focus a window from the tree.
+    //
+    // Dispatch by address is the reliable path on Hyprland; the syntax differs
+    // between hyprlang (`focuswindow address:...`) and lua
+    // (`hl.dsp.focus({ window = ... })`). `HyprlandToplevel.address` is hex
+    // without the `0x` prefix, so normalise it before building the selector.
+    // The Wayland `activate()` call is only a fallback for the brief window
+    // before Hyprland reports an address.
+    function focusWindow(toplevel): void {
+        if (!toplevel) return;
+
+        let address = toplevel.address || "";
+        if (address !== "" && !address.startsWith("0x"))
+            address = "0x" + address;
+        if (address === "")
+            address = toplevel.lastIpcObject?.address ?? "";
+        if (address !== "" && !address.startsWith("0x"))
+            address = "0x" + address;
+
+        if (address !== "") {
+            if (Hyprland.usingLua) {
+                Hyprland.dispatch('hl.dsp.focus({ window = "address:' + address + '" })');
+            } else {
+                Hyprland.dispatch("focuswindow address:" + address);
+            }
+            return;
+        }
+
+        if (toplevel.wayland)
+            toplevel.wayland.activate();
+    }
+
     Repeater {
         model: Hyprland.workspaces
 
@@ -137,6 +169,7 @@ ColumnLayout {
                 model: wsDelegate.windows
 
                 RowLayout {
+                    id: windowRow
                     required property var modelData
                     required property int index
                     spacing: 4
@@ -144,7 +177,6 @@ ColumnLayout {
 
                     readonly property bool isLast: index === wsDelegate.windowCount - 1
                     readonly property string appClass: modelData.lastIpcObject?.class ?? ""
-                    readonly property string windowAddress: modelData.lastIpcObject?.address ?? ""
                     readonly property string title: {
                         const t = modelData.title ?? "";
                         return t.length > 24 ? t.substring(0, 24) + "…" : t;
@@ -152,28 +184,23 @@ ColumnLayout {
 
                     // Tree glyph
                     Tui.TuiText {
-                        text: parent.isLast ? Theme.treeEnd : Theme.treeBranch
+                        text: windowRow.isLast ? Theme.treeEnd : Theme.treeBranch
                         textColor: Theme.border
                     }
 
                     // App icon
                     Tui.TuiText {
-                        text: root.getIcon(parent.appClass)
+                        text: root.getIcon(windowRow.appClass)
                         textColor: wsDelegate.isFocused ? Theme.accent : Theme.textPrimary
                     }
 
                     // Window title (clickable to focus)
                     Tui.TuiButton {
-                        text: parent.title
+                        text: windowRow.title
                         textAlign: Text.AlignLeft
                         fontSize: Theme.fontSizeSmall
                         Layout.fillWidth: true
-                        onClicked: {
-                            if (parent.windowAddress !== "") {
-                                Hyprland.dispatch("hl.dsp.focus({ window = 'address:" + parent.windowAddress + "' })")
-                                // Hyprland.dispatch("focuswindow address:" + parent.windowAddress);
-                            }
-                        }
+                        onClicked: root.focusWindow(windowRow.modelData)
                     }
                 }
             }

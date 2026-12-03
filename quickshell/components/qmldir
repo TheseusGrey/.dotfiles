@@ -14,6 +14,7 @@ TuiRail 1.0 TuiRail.qml
 TuiList 1.0 TuiList.qml
 TuiMenuItem 1.0 TuiMenuItem.qml
 TuiKeyHint 1.0 TuiKeyHint.qml
+TuiKeyCombo 1.0 TuiKeyCombo.qml
 TuiInput 1.0 TuiInput.qml
 TuiSlider 1.0 TuiSlider.qml
 TuiToast 1.0 TuiToast.qml

@@ -5,10 +5,15 @@ import qs.components as Tui
 
 // Footer key hints — the bottom strip of the TUI frame.
 // Content is context-aware:
-//   - idle: the primary SUPER+ shortcut group, keyed under one [SUPER] label
+//   - idle: the primary SUPER+ shortcut group behind one shared SUPER cap
 //   - right panel open / finder open: hints for the active context
-// Rendered as a horizontal row of compact `[key] label` chips. The row is
-// clipped and should stay under a handful of chips to fit every width.
+//
+// Pairing rules:
+//   - every key is a filled keycap and its label sits directly beside it
+//   - bindings are separated by a wide gap, never by a dot between key and
+//     label
+//   - the shared SUPER modifier is a distinct accent cap, followed by a rule,
+//     so the shortcut group reads as one unit
 Item {
     id: root
 
@@ -50,46 +55,36 @@ Item {
     readonly property bool showingSuperGroup: root.activeHints.length === 0
 
     RowLayout {
-        id: topRow
+        id: hintRow
         anchors.left: parent.left
+        anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Tui.TuiMetrics.cellWidth * 0.75
+        spacing: Tui.TuiMetrics.cellWidth * 1.15
         clip: true
 
-        // ─── SUPER group: shared [SUPER] chip + inline key·label ─────
+        // ─── Shared SUPER modifier, then a rule separating it from the
+        //      shortcut caps it applies to.
         Tui.TuiKeyHint {
             visible: root.showingSuperGroup
             key: "SUPER"
-            label: ""
+            modifier: true
         }
 
-        // ─── Entries (both idle SUPER group and context states render
-        //      through the same chip style: accent key · muted label).
+        Rectangle {
+            visible: root.showingSuperGroup
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: 1
+            implicitHeight: Tui.TuiMetrics.lineHeight * 0.62
+            color: Theme.borderFaint
+        }
+
         Repeater {
             model: root.showingSuperGroup ? root.superGroup : root.activeHints
 
-            RowLayout {
+            Tui.TuiKeyHint {
                 required property var modelData
-                spacing: Tui.TuiMetrics.cellWidth * 0.4
-
-                Tui.TuiText {
-                    text: modelData.key
-                    textColor: Theme.accent
-                    variant: "small"
-                    font.bold: true
-                }
-
-                Tui.TuiText {
-                    text: "·"
-                    textColor: Theme.border
-                    variant: "small"
-                }
-
-                Tui.TuiText {
-                    text: modelData.label
-                    textColor: Theme.textMuted
-                    variant: "small"
-                }
+                key: modelData.key
+                label: modelData.label
             }
         }
     }

@@ -3,52 +3,58 @@ import QtQuick.Layouts
 import qs.services
 import qs.components as Tui
 
-// TuiKeyHint — a bracketed shortcut chip:  [SUPER+SPACE] finder
-// Used in the footer and overlay help. Bracket chars are square and placed
-// inside a bordered chip.
-
-RowLayout {
+// TuiKeyHint — a keycap plus its action label:  [space] launcher
+//
+// The key is drawn as a compact bordered cap and the label sits immediately
+// beside it, so a key is never separated from the action it triggers. Set
+// `modifier: true` for a shared modifier cap such as SUPER.
+Item {
     id: root
 
     property string key: ""
     property string label: ""
+    property bool modifier: false
     property color bracketColor: Theme.border
     property color keyColor: Theme.textBright
     property color labelColor: Theme.textMuted
 
-    spacing: Tui.TuiMetrics.cellWidth * 0.5
+    implicitWidth: row.implicitWidth
+    implicitHeight: row.implicitHeight
 
-    // Bracket chip
-    Row {
-        Layout.alignment: Qt.AlignVCenter
+    RowLayout {
+        id: row
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: Tui.TuiMetrics.cellWidth * 0.6
 
-        Tui.TuiText {
-            text: "["
-            textColor: root.bracketColor
-            variant: "small"
+        Rectangle {
+            id: cap
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: keyText.implicitWidth + Tui.TuiMetrics.cellWidth * 1.1
+            implicitHeight: Math.max(keyText.implicitHeight + 4, Tui.TuiMetrics.lineHeight * 0.82)
+            radius: 0
+            color: root.modifier ? Theme.accent : Theme.bgElevated
+            border.width: 1
+            border.color: root.modifier ? Theme.accent : root.bracketColor
+
+            Tui.TuiText {
+                id: keyText
+                anchors.centerIn: parent
+                text: root.key
+                textColor: root.modifier ? Theme.onAccent : root.keyColor
+                variant: "small"
+                font.bold: true
+            }
         }
 
         Tui.TuiText {
-            text: root.key
-            textColor: root.keyColor
+            visible: root.label !== ""
+            text: root.label
+            textColor: root.labelColor
             variant: "small"
-            font.bold: true
+            Layout.alignment: Qt.AlignVCenter
+            elide: Text.ElideRight
+            Layout.maximumWidth: 160
         }
-
-        Tui.TuiText {
-            text: "]"
-            textColor: root.bracketColor
-            variant: "small"
-        }
-    }
-
-    Tui.TuiText {
-        visible: root.label !== ""
-        text: root.label
-        textColor: root.labelColor
-        variant: "small"
-        Layout.alignment: Qt.AlignVCenter
-        elide: Text.ElideRight
-        Layout.maximumWidth: 160
     }
 }
