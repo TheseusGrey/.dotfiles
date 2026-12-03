@@ -80,100 +80,96 @@ ColumnLayout {
         }
     }
 
-    // ─── CPU Polling ───
-    // Reads /proc/stat: "cpu  user nice system idle iowait irq softirq"
-    // CPU% = 1 - (delta_idle / delta_total)
-    Process {
-        id: cpuProc
-        command: ["sh", "-c", "head -1 /proc/stat"]
-        running: true
+    // ─── Sampling ────────────────────────────────────────────────────
+    // /proc is read directly instead of spawning `sh -c head`/`grep` every few
+    // seconds, and polling only runs while the left panel is expanded. A
+    // collapsed rail has no stats on screen, so it should not keep waking the
+    // shell.
+    readonly property bool active: PanelState.leftExpanded
 
-        stdout: SplitParser {
-            onRead: data => {
-                const parts = data.trim().split(/\s+/);
-                if (parts[0] !== "cpu") return;
+    function noteCpu(text) {
+        const parts = text.split("\n")[0].trim().split(/\s+/);
+        if (parts[0] !== "cpu") return;
 
-                // Sum all fields (user, nice, system, idle, iowait, irq, softirq, steal)
-                let total = 0;
-                for (let i = 1; i < parts.length; i++) {
-                    total += parseInt(parts[i]) || 0;
-                }
-                const idle = (parseInt(parts[4]) || 0) + (parseInt(parts[5]) || 0); // idle + iowait
+        // user, nice, system, idle, iowait, irq, softirq, steal
+        let total = 0;
+        for (let i = 1; i < parts.length; i++)
+            total += parseInt(parts[i]) || 0;
+        const idle = (parseInt(parts[4]) || 0) + (parseInt(parts[5]) || 0);
 
-                if (root.prevTotal > 0) {
-                    const deltaTotal = total - root.prevTotal;
-                    const deltaIdle = idle - root.prevIdle;
-                    if (deltaTotal > 0) {
-                        root.cpuUsage = 1.0 - (deltaIdle / deltaTotal);
-                    }
-                }
-
-                root.prevIdle = idle;
-                root.prevTotal = total;
-            }
+        if (root.prevTotal > 0) {
+            const deltaTotal = total - root.prevTotal;
+            const deltaIdle = idle - root.prevIdle;
+            if (deltaTotal > 0)
+                root.cpuUsage = 1.0 - (deltaIdle / deltaTotal);
         }
 
-        onRunningChanged: {
-            if (!running) cpuTimer.start();
+        root.prevIdle = idle;
+        root.prevTotal = total;
+    }
+
+    function noteMemory(text) {
+        let memTotal = 0;
+        let memAvail = 0;
+        for (const line of text.split("\n")) {
+            const match = line.match(/^(MemTotal|MemAvailable):\s+(\d+)/);
+            if (!match) continue;
+            const val = parseInt(match[2]); // kB
+            if (match[1] === "MemTotal") memTotal = val;
+            else memAvail = val;
         }
+        if (memTotal <= 0) return;
+
+        const used = memTotal - memAvail;
+        root.memUsage = used / memTotal;
+        root.memText = `${(used / 1048576).toFixed(1)}/${(memTotal / 1048576).toFixed(1)}G`;
+    }
+
+    FileView {
+        id: cpuFile
+        path: "/proc/stat"
+        blockLoading: true
+        onTextChanged: root.noteCpu(cpuFile.text())
+    }
+
+    FileView {
+        id: memFile
+        path: "/proc/meminfo"
+        blockLoading: true
+        onTextChanged: root.noteMemory(memFile.text())
     }
 
     Timer {
         id: cpuTimer
         interval: 2000
-        onTriggered: cpuProc.running = true
-    }
-
-    // ─── Memory Polling ───
-    // Reads /proc/meminfo for MemTotal, MemAvailable
-    Process {
-        id: memProc
-        command: ["sh", "-c", "grep -E '^(MemTotal|MemAvailable):' /proc/meminfo"]
-        running: true
-
-        property string buffer: ""
-
-        stdout: SplitParser {
-            onRead: data => {
-                memProc.buffer += data + "\n";
-            }
-        }
-
-        onRunningChanged: {
-            if (!running) {
-                // Parse buffer
-                const lines = memProc.buffer.trim().split("\n");
-                let memTotal = 0;
-                let memAvail = 0;
-
-                for (const line of lines) {
-                    const match = line.match(/^(\w+):\s+(\d+)/);
-                    if (match) {
-                        const val = parseInt(match[2]); // in kB
-                        if (match[1] === "MemTotal") memTotal = val;
-                        else if (match[1] === "MemAvailable") memAvail = val;
-                    }
-                }
-
-                if (memTotal > 0) {
-                    const used = memTotal - memAvail;
-                    root.memUsage = used / memTotal;
-
-                    // Format as "X.XG/Y.YG"
-                    const usedG = (used / 1048576).toFixed(1);
-                    const totalG = (memTotal / 1048576).toFixed(1);
-                    root.memText = `${usedG}/${totalG}G`;
-                }
-
-                memProc.buffer = "";
-                memTimer.start();
-            }
-        }
+        repeat: true
+        running: root.active
+        onTriggered: cpuFile.reload()
     }
 
     Timer {
         id: memTimer
         interval: 5000
-        onTriggered: memProc.running = true
+        repeat: true
+        running: root.active
+        onTriggered: memFile.reload()
+    }
+
+    // Re-seed the CPU delta as soon as the panel opens, then take a second
+    // sample shortly after so the bar updates without waiting a full interval.
+    Timer {
+        id: warmupTimer
+        interval: 400
+        repeat: false
+        onTriggered: cpuFile.reload()
+    }
+
+    onActiveChanged: {
+        if (!root.active) return;
+        root.prevTotal = 0;
+        root.prevIdle = 0;
+        cpuFile.reload();
+        memFile.reload();
+        warmupTimer.restart();
     }
 }

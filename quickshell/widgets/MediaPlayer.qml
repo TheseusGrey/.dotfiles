@@ -36,13 +36,14 @@ ColumnLayout {
     readonly property bool hasPlayer: player !== null
     readonly property bool isPlaying: hasPlayer && player.playbackState === MprisPlaybackState.Playing
 
-    // Position must be polled — it does not update reactively
+    // Position must be polled — it does not update reactively. Only while the
+    // left panel is expanded: a collapsed rail never shows the time.
     property real currentPosition: 0.0
 
     Timer {
         id: positionPoller
         interval: 1000
-        running: root.isPlaying
+        running: root.isPlaying && PanelState.leftExpanded
         repeat: true
         onTriggered: {
             if (root.player) root.currentPosition = root.player.position;
@@ -52,6 +53,15 @@ ColumnLayout {
     // Sync position when player changes or starts
     onPlayerChanged: if (player) currentPosition = player.position
     onIsPlayingChanged: if (player) currentPosition = player.position
+
+    // Refresh immediately when the rail expands instead of waiting a tick.
+    Connections {
+        target: PanelState
+        function onLeftExpandedChanged() {
+            if (PanelState.leftExpanded && root.player)
+                root.currentPosition = root.player.position;
+        }
+    }
 
     // Only show when there's an active player
     visible: hasPlayer

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 import qs.services
 import qs.components as Tui
 
@@ -13,36 +14,23 @@ RowLayout {
     id: root
     spacing: 4
 
-    // ─── Live default-sink volume ────────────────────────────────────
-    property real volume: 0
-    property bool volumeMuted: false
+    // ─── Live default-sink volume (native PipeWire) ─────────────────
+    // The service pushes volume/mute changes as they happen, so there is no
+    // wpctl poll and the readout reacts the instant a volume key is pressed.
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property var sinkAudio: sink ? sink.audio : null
+    readonly property real volume: sinkAudio ? sinkAudio.volume : 0
+    readonly property bool volumeMuted: sinkAudio ? sinkAudio.muted : false
 
-    Process {
-        id: volProc
-        command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
-        running: true
-
-        stdout: SplitParser {
-            onRead: data => {
-                root.volumeMuted = data.indexOf("[MUTED]") !== -1;
-                const match = data.match(/Volume:\s+([\d.]+)/);
-                if (match) root.volume = parseFloat(match[1]);
-            }
-        }
-
-        onRunningChanged: {
-            if (!running) volPollTimer.start();
-        }
-    }
-
-    Timer {
-        id: volPollTimer
-        interval: 2000
-        repeat: false
-        onTriggered: volProc.running = true
+    // A node's audio properties are only live while it is tracked.
+    PwObjectTracker {
+        objects: root.sink ? [root.sink] : []
     }
 
     // ─── Wired/wireless detection ────────────────────────────────────
+    // Quickshell's Networking backend can come up with an empty device list on
+    // some machines, so nmcli stays the source of truth here. The wired icon
+    // changes rarely; a slow poll keeps process churn near zero.
     property bool hasEthernet: false
 
     Process {
@@ -69,7 +57,7 @@ RowLayout {
 
     Timer {
         id: netCheckTimer
-        interval: 5000
+        interval: 10000
         repeat: false
         onTriggered: netCheckProc.running = true
     }

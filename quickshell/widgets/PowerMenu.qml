@@ -248,12 +248,14 @@ Item {
 
         Process {
             id: uptimeProc
-            command: ["sh", "-c", "uptime -p | sed 's/^up //'"]
+            command: ["uptime", "-p"]
             running: true
 
             stdout: SplitParser {
                 onRead: data => {
-                    uptimeText.text = "󰥔 " + data.trim();
+                    let text = data.trim();
+                    if (text.startsWith("up ")) text = text.slice(3);
+                    uptimeText.text = "󰥔 " + text;
                 }
             }
 
