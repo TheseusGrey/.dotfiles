@@ -94,6 +94,7 @@ Singleton {
             { key: "0", label: "min",    action: "brightnessMin" },
             { key: "9", label: "max",    action: "brightnessMax" },
             { key: "e", label: "eye",    action: "eyeToggle" },
+            { key: "a", label: "auto",   action: "eyeAutoToggle" },
             { key: "[", label: "cooler", action: "eyeCooler" },
             { key: "]", label: "warmer", action: "eyeWarmer" }
         ],
@@ -115,6 +116,7 @@ Singleton {
             { key: "up",    label: "up",      action: "prev", hint: false },
             { key: "enter", label: "action",  action: "activate" },
             { key: "x",     label: "dismiss", action: "dismiss" },
+            { key: "s",     label: "sound",   action: "toggleSound" },
             { key: "c",     label: "clear",   action: "clearAll" }
         ],
 

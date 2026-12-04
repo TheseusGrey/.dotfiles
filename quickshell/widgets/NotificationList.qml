@@ -53,6 +53,9 @@ Item {
             case "prev":     root.moveSelection(-1); return true;
             case "activate": root.activateSelected(); return true;
             case "dismiss":  root.dismissSelected(); return true;
+            case "toggleSound":
+                NotificationManager.toggleSound();
+                return true;
             case "clearAll":
                 NotificationManager.clearAll();
                 root.selectedIndex = 0;
@@ -84,17 +87,19 @@ Item {
         spacing: 0
 
         // ─── Header info ─────────────────────────────────────────────
+        // The count takes the space that is left after the action button and
+        // elides instead of pushing the button past the panel edge.
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
 
             Tui.TuiText {
+                Layout.fillWidth: true
                 text: root.hasNotifications ? NotificationManager.count + " notification" + (NotificationManager.count > 1 ? "s" : "") : ""
                 textColor: Theme.textPrimary
                 font.bold: true
+                elide: Text.ElideRight
             }
-
-            Item { Layout.fillWidth: true }
 
             // Clear all button (only when notifications exist)
             Tui.TuiButton {
@@ -281,15 +286,31 @@ Item {
         Item { Layout.fillHeight: !root.hasNotifications }
 
         // ─── Help bar ────────────────────────────────────────────────
-        Tui.TuiText {
+        // The sound toggle lives here rather than in the header: the header is
+        // already carrying the count and clear-all action, and three items at
+        // full label width overflow the panel.
+        RowLayout {
             Layout.fillWidth: true
-            text: root.hasNotifications
-                ? "j/k select  enter action  x dismiss  c clear"
-                : "notifications will appear here"
-            textColor: Theme.textMuted
-            font.pixelSize: Theme.fontSizeSmall
             Layout.topMargin: Theme.itemSpacing
-            elide: Text.ElideRight
+            spacing: Theme.itemSpacing
+
+            Tui.TuiText {
+                Layout.fillWidth: true
+                text: root.hasNotifications
+                    ? "j/k select  enter action  x dismiss  c clear"
+                    : "notifications will appear here"
+                textColor: Theme.textMuted
+                font.pixelSize: Theme.fontSizeSmall
+                elide: Text.ElideRight
+            }
+
+            Tui.TuiButton {
+                text: NotificationManager.soundEnabled ? "♪ on" : "♪ off"
+                variant: "small"
+                active: NotificationManager.soundEnabled
+                activeColor: Theme.nord13
+                onClicked: NotificationManager.toggleSound()
+            }
         }
     }
 }

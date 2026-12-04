@@ -196,6 +196,7 @@ Item {
             case "brightnessMin":  root.setBrightness(1); return true;
             case "brightnessMax":  root.setBrightness(100); return true;
             case "eyeToggle":      Hyprsunset.toggleEye(); return true;
+            case "eyeAutoToggle":  Hyprsunset.setEyeAuto(!Hyprsunset.eyeAuto); return true;
             case "eyeCooler":      Hyprsunset.nudgeTemperature(250); return true;
             case "eyeWarmer":      Hyprsunset.nudgeTemperature(-250); return true;
         }
@@ -376,6 +377,39 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
+
+            Tui.TuiText {
+                text: "󰥔"
+                textColor: Hyprsunset.eyeAuto ? Theme.nord13 : Theme.textMuted
+                font.pixelSize: Theme.fontSizeLarge
+            }
+
+            Tui.TuiButton {
+                text: Hyprsunset.eyeAuto ? "[x]" : "[ ]"
+                variant: "body"
+                active: Hyprsunset.eyeAuto
+                activeColor: Theme.nord13
+                onClicked: Hyprsunset.setEyeAuto(!Hyprsunset.eyeAuto)
+            }
+
+            Tui.TuiText {
+                text: "auto eye"
+                textColor: Theme.textPrimary
+                font.bold: Hyprsunset.eyeAuto
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignLeft
+            }
+
+            Tui.TuiText {
+                text: Hyprsunset.eyeSunset + "–" + Hyprsunset.eyeSunrise
+                textColor: Hyprsunset.eyeAuto ? Theme.nord13 : Theme.textMuted
+                font.pixelSize: Theme.fontSizeSmall
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
             opacity: Hyprsunset.eyeEnabled ? 1.0 : 0.55
 
             Tui.TuiText {
@@ -405,7 +439,7 @@ Item {
         // ─── Help bar ────────────────────────────────────────────────
         Tui.TuiText {
             Layout.fillWidth: true
-            text: "-/+ dim  0/9 min/max  e eye  [/] temp"
+            text: "-/+ dim  0/9 min/max  e eye  a auto  [/] temp"
             textColor: Theme.textMuted
             font.pixelSize: Theme.fontSizeSmall
             elide: Text.ElideRight
