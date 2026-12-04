@@ -9,7 +9,7 @@ import qs.components as Tui
 // - Empty state: placeholder at top ("○ no notifications")
 // - Each notification: app name (bold), body (dim), close button
 // - Click notification body to focus the source app
-// - "clear all" button at bottom when notifications exist
+// - Header: count, sound state toggle, and clear action
 Item {
     id: root
 
@@ -87,8 +87,8 @@ Item {
         spacing: 0
 
         // ─── Header info ─────────────────────────────────────────────
-        // The count takes the space that is left after the action button and
-        // elides instead of pushing the button past the panel edge.
+        // The count takes the space left after the two action buttons and
+        // elides instead of pushing either button past the panel edge.
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
@@ -101,10 +101,21 @@ Item {
                 elide: Text.ElideRight
             }
 
+            // Sound state: always visible so the current mode is obvious, not
+            // just discoverable through the `s` key.
+            Tui.TuiButton {
+                text: NotificationManager.soundEnabled ? "♪ on" : "♪ off"
+                variant: "small"
+                normalColor: Theme.textMuted
+                active: NotificationManager.soundEnabled
+                activeColor: Theme.nord13
+                onClicked: NotificationManager.toggleSound()
+            }
+
             // Clear all button (only when notifications exist)
             Tui.TuiButton {
                 visible: root.hasNotifications
-                text: "[clear all]"
+                text: "[clear]"
                 activeColor: Theme.error
                 onClicked: NotificationManager.clearAll()
             }
@@ -286,31 +297,15 @@ Item {
         Item { Layout.fillHeight: !root.hasNotifications }
 
         // ─── Help bar ────────────────────────────────────────────────
-        // The sound toggle lives here rather than in the header: the header is
-        // already carrying the count and clear-all action, and three items at
-        // full label width overflow the panel.
-        RowLayout {
+        Tui.TuiText {
             Layout.fillWidth: true
+            text: root.hasNotifications
+                ? "j/k select  enter action  x dismiss  c clear"
+                : "notifications will appear here"
+            textColor: Theme.textMuted
+            font.pixelSize: Theme.fontSizeSmall
             Layout.topMargin: Theme.itemSpacing
-            spacing: Theme.itemSpacing
-
-            Tui.TuiText {
-                Layout.fillWidth: true
-                text: root.hasNotifications
-                    ? "j/k select  enter action  x dismiss  c clear"
-                    : "notifications will appear here"
-                textColor: Theme.textMuted
-                font.pixelSize: Theme.fontSizeSmall
-                elide: Text.ElideRight
-            }
-
-            Tui.TuiButton {
-                text: NotificationManager.soundEnabled ? "♪ on" : "♪ off"
-                variant: "small"
-                active: NotificationManager.soundEnabled
-                activeColor: Theme.nord13
-                onClicked: NotificationManager.toggleSound()
-            }
+            elide: Text.ElideRight
         }
     }
 }
