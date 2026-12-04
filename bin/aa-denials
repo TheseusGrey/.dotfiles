@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Summarise recent AppArmor denials and print candidate profile rules.
+#
+# Usage: aa-denials [minutes]     (default: 30)
+#
+# AppArmor writes one audit line per denied operation. Reading them raw means
+# matching profile, operation, path and mask by eye. This groups each denial and
+# suggests the smallest rule that would allow it, so a broken app explains what
+# it needed instead of failing silently.
+set -euo pipefail
+
+minutes="${1:-30}"
+if ! [[ "$minutes" =~ ^[0-9]+$ ]]; then
+    echo "usage: $(basename "$0") [minutes]" >&2
+    exit 2
+fi
+
+if ! command -v aa-status >/dev/null 2>&1; then
+    echo "note: AppArmor userspace tools are not installed; run 'pacman -S apparmor'." >&2
+fi
+
+# Kernel audit lines reach the journal through printk even without auditd. Set
+# AA_DENIALS_LOG=<file> to parse a saved log instead; fall back to dmesg when
+# the journal is unavailable.
+if [[ -n "${AA_DENIALS_LOG:-}" ]]; then
+    logs=$(cat "$AA_DENIALS_LOG")
+elif ! logs=$(journalctl -k --since "-${minutes} min" -o cat 2>/dev/null); then
+    logs=$(dmesg 2>/dev/null || true)
+fi
+
+denials=$(printf '%s\n' "$logs" | grep 'apparmor="DENIED"' || true)
+if [[ -z "$denials" ]]; then
+    echo "no AppArmor denials in the last ${minutes} minute(s)."
+    exit 0
+fi
+
+count=$(printf '%s\n' "$denials" | wc -l)
+echo "AppArmor denials in the last ${minutes} minute(s): ${count}"
+echo
+
+field() {
+    # field <key> <<< "<audit line>"
+    # Require whitespace before the key so "name" cannot match "capname".
+    sed -n "s/.*[[:space:]]${1}=\"\([^\"]*\)\".*/\1/p"
+}
+
+rules_file=$(mktemp)
+trap 'rm -f "$rules_file"' EXIT
+
+while IFS= read -r line; do
+    profile=$(field profile <<<"$line")
+    operation=$(field operation <<<"$line")
+    name=$(field name <<<"$line")
+    [[ -z "$name" ]] && name=$(field path <<<"$line")
+    comm=$(field comm <<<"$line")
+    requested=$(field requested_mask <<<"$line")
+    denied=$(field denied_mask <<<"$line")
+    capname=$(field capname <<<"$line")
+    family=$(field family <<<"$line")
+    sock_type=$(field sock_type <<<"$line")
+
+    printf 'profile=%s op=%s comm=%s' "${profile:-?}" "${operation:-?}" "${comm:-?}"
+    [[ -n "$name" ]] && printf ' path=%s' "$name"
+    [[ -n "$denied" ]] && printf ' mask=%s' "$denied"
+    [[ -n "$capname" ]] && printf ' capability=%s' "$capname"
+    printf '\n'
+
+    case "$operation" in
+        open|file_mmap|file_perm|getattr|truncate|chmod|chown)
+            mask="${denied:-$requested}"
+            perm=""
+            [[ "$mask" == *r* ]] && perm+="r"
+            [[ "$mask" == *w* ]] && perm+="w"
+            [[ "$mask" == *k* ]] && perm+="k"
+            [[ -z "$perm" ]] && perm="r"
+            printf '  "%s" %s,\n' "$name" "$perm" >>"$rules_file"
+            ;;
+        exec)
+            printf '  "%s" ix,   # px if it should use its own profile\n' "$name" >>"$rules_file"
+            ;;
+        capability)
+            printf '  capability %s,\n' "${capname:-?}" >>"$rules_file"
+            ;;
+        network|socket|connect|accept|bind|listen|sendmsg|recvmsg)
+            printf '  network %s %s,\n' "${family:-inet}" "${sock_type:-stream}" >>"$rules_file"
+            ;;
+        signal|ptrace)
+            printf '  %s,\n' "$operation" >>"$rules_file"
+            ;;
+        dbus)
+            printf '  dbus %s,\n' "${name:-?}" >>"$rules_file"
+            ;;
+        unix)
+            printf '  unix %s,\n' "${sock_type:-stream}" >>"$rules_file"
+            ;;
+        *)
+            printf '  # %s %s (add the matching AppArmor rule by hand)\n' \
+                "${operation:-?}" "${name:-?}" >>"$rules_file"
+            ;;
+    esac
+done <<<"$denials"
+
+echo "Candidate rules (smallest allow first, deduplicated):"
+sort -u "$rules_file" | sed 's/^/  /'
+echo
+echo "Profiles seen:"
+printf '%s\n' "$denials" | field profile | sort | uniq -c | sed 's/^/  /'
+echo
+echo "Next: put the profile in complain mode, add only these rules, retest, then"
+echo "      enforce. 'sudo aa-logprof' walks the same log interactively."

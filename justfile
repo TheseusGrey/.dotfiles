@@ -33,5 +33,10 @@ test-qsh:
 check-qsh:
   cd quickshell/scripts && test -z "$(gofmt -l .)" && go vet ./... && go test ./...
 
+# ─── AppArmor ─────────────────────────────────────────────────────────
+# Summarise AppArmor denials and print candidate profile rules (minutes back)
+aa-denials minutes="30":
+  ./bin/aa-denials {{minutes}}
+
 system-setup:
   xdg-mime default yazi.desktop inode/directory
