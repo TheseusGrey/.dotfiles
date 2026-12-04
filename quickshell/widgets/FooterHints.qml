@@ -10,10 +10,10 @@ import qs.components as Tui
 //
 // Pairing rules:
 //   - every key is a filled keycap and its label sits directly beside it
-//   - bindings are separated by a wide gap, never by a dot between key and
-//     label
-//   - the shared SUPER modifier is a distinct accent cap, followed by a rule,
-//     so the shortcut group reads as one unit
+//   - bindings are separated by a thin vertical rule, so adjacent pairs read
+//     as distinct entries without moving the strip off the left edge
+//   - the shared SUPER modifier is a distinct accent cap, followed by a taller
+//     rule, so the shortcut group reads as one unit
 Item {
     id: root
 
@@ -59,7 +59,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Tui.TuiMetrics.cellWidth * 1.15
+        spacing: Tui.TuiMetrics.cellWidth * 0.6
         clip: true
 
         // ─── Shared SUPER modifier, then a rule separating it from the
@@ -81,10 +81,26 @@ Item {
         Repeater {
             model: root.showingSuperGroup ? root.superGroup : root.activeHints
 
-            Tui.TuiKeyHint {
+            // One entry: optional leading rule + the keycap/label pair. The
+            // rule lives inside the delegate so the row itself stays anchored
+            // to the left edge.
+            RowLayout {
                 required property var modelData
-                key: modelData.key
-                label: modelData.label
+                required property int index
+                spacing: Tui.TuiMetrics.cellWidth * 0.45
+
+                Rectangle {
+                    visible: index > 0
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: 1
+                    implicitHeight: Tui.TuiMetrics.lineHeight * 0.38
+                    color: Theme.borderFaint
+                }
+
+                Tui.TuiKeyHint {
+                    key: modelData.key
+                    label: modelData.label
+                }
             }
         }
     }
