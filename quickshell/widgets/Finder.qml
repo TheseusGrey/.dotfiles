@@ -887,7 +887,7 @@ Item {
         // ─── Help bar (key-hint chips, matching FooterHints) ────────
         RowLayout {
             Layout.fillWidth: true
-            spacing: Tui.TuiMetrics.cellWidth * 0.75
+            spacing: Tui.TuiMetrics.cellWidth * 0.5
 
             Repeater {
                 model: root.helpHints[root.currentMode] || []

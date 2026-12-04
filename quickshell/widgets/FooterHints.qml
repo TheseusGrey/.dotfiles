@@ -59,7 +59,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Tui.TuiMetrics.cellWidth * 0.6
+        spacing: Tui.TuiMetrics.cellWidth * 0.2
         clip: true
 
         // ─── Shared SUPER modifier, then a rule separating it from the
@@ -87,7 +87,7 @@ Item {
             RowLayout {
                 required property var modelData
                 required property int index
-                spacing: Tui.TuiMetrics.cellWidth * 0.45
+                spacing: Tui.TuiMetrics.cellWidth * 0.3
 
                 Rectangle {
                     visible: index > 0

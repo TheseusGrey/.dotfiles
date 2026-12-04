@@ -18,6 +18,11 @@ Item {
     property color keyColor: Theme.textBright
     property color labelColor: Theme.textMuted
 
+    // Compact by default: the cap hugs its text and the label sits right next
+    // to it, so a hint strip stays dense instead of floating apart.
+    property real capHorizontalPadding: Tui.TuiMetrics.cellWidth * 0.55
+    property real keyLabelSpacing: Tui.TuiMetrics.cellWidth * 0.25
+
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
 
@@ -25,12 +30,12 @@ Item {
         id: row
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Tui.TuiMetrics.cellWidth * 0.6
+        spacing: root.keyLabelSpacing
 
         Rectangle {
             id: cap
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: keyText.implicitWidth + Tui.TuiMetrics.cellWidth * 1.1
+            implicitWidth: keyText.implicitWidth + root.capHorizontalPadding
             implicitHeight: Math.max(keyText.implicitHeight + 4, Tui.TuiMetrics.lineHeight * 0.82)
             radius: 0
             color: root.modifier ? Theme.accent : Theme.bgElevated
