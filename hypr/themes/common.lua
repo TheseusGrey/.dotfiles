@@ -1,8 +1,8 @@
 -- █▀▀ █░█ █▀█ █▀ █▀█ █▀█
 -- █▄▄ █▄█ █▀▄ ▄█ █▄█ █▀▄
 
-hl.exec_cmd("hyprctl setcursor Bibata-Modern-Ice 20")
-hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Ice'")
+hl.exec_cmd("hyprctl setcursor Calcite-Cursors-Light 20")
+hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-theme 'Calcite-Cursors-Light'")
 hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-size 20")
 
 
