@@ -87,6 +87,10 @@ Item {
             RowLayout {
                 required property var modelData
                 required property int index
+                // Nested layouts default to fillWidth, which makes the row
+                // stretch every entry across the footer. Keep each entry
+                // packed at its natural width.
+                Layout.fillWidth: false
                 spacing: Tui.TuiMetrics.cellWidth * 0.3
 
                 Rectangle {
@@ -103,5 +107,9 @@ Item {
                 }
             }
         }
+
+        // Only fill item in the row: absorbs the leftover width so the hints
+        // stay packed against the left edge instead of spreading out.
+        Item { Layout.fillWidth: true }
     }
 }
