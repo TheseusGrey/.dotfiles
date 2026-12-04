@@ -69,6 +69,15 @@ for config in ${configs[@]}; do
   link $config "${HOME}/.config/${config}" # stow configs to dir
 done
 
+# Install the pinned cursor theme. The helper caches the verified archive, so
+# re-running setup is cheap and works offline after the first download.
+if [ -x "$DOTFILES/bin/install-calcite-cursors" ]; then
+  "$DOTFILES/bin/install-calcite-cursors" || \
+    echo "warning: cursor theme install failed; run 'just install-cursors'" >&2
+else
+  echo "warning: cursor theme installer not found; run 'just install-cursors'" >&2
+fi
+
 # Build qsh and generate a working default palette if this is a fresh checkout.
 if command -v matugen >/dev/null 2>&1; then
   if command -v just >/dev/null 2>&1; then

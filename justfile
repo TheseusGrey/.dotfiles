@@ -20,6 +20,11 @@ nvim-test:
 nvim-test-file file:
   nvim --headless -c "PlenaryBustedFile {{file}}"
 
+# ─── Cursors ──────────────────────────────────────────────────────────
+# Install the pinned Calcite Cursors Light theme (idempotent, cached archive)
+install-cursors:
+  ./bin/install-calcite-cursors
+
 # ─── qsh (Quickshell TUI shell CLI) ────────────────────────────────────
 # Build the qsh CLI into ~/.local/bin (replaces the old finder/socket recipes)
 build-qsh:
