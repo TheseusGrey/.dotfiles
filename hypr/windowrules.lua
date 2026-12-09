@@ -21,7 +21,20 @@ hl.window_rule({ name = "Easy Effects", match = { class = "^(com.github.wwmm.eas
 hl.window_rule({ name = "Open Tablet Driver", match = { class = "^(OpenTabletDriver.UX)$" }, workspace = "4 silent" })
 
 -- Floating Windows
+-- Any window with a class ending in "-float" is floated (used by yazi picker, etc.).
 hl.window_rule({ name = "Custom float rule", match = { class = ".*-float$" }, float = true })
+-- Yazi file picker: explicit float match. Size/centering is enforced by bin/yazi-float
+-- (40% of focused monitor) for reliability across Hyprland rule API versions.
+hl.window_rule({
+	name = "Yazi file picker",
+	match = { class = "^(yazi-float)$" },
+	float = true,
+})
+hl.window_rule({
+	name = "Yazi file picker (title fallback)",
+	match = { title = "^(yazi-float)$" },
+	float = true,
+})
 hl.window_rule({ name = "About Mozilla Firefox", match = { title = "^(About Mozilla Firefox)$" }, float = true })
 hl.window_rule({ name = "Picture-in-Picture", match = { title = "^(Picture-in-Picture)$" }, float = true })
 hl.window_rule({

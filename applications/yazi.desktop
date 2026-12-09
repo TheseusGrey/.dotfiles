@@ -1,11 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=Yazi File Manager
+Name=Yazi
+GenericName=File Manager
+Comment=Blazing fast terminal file manager (floating terminal)
 Icon=yazi
-Comment=Blazing fast terminal file manager written in Rust, based on async I/O
+TryExec=yazi
+Exec=/home/ashe/.dotfiles/bin/yazi-float %f
 Terminal=false
-Exec=kitty --class yazi-float -e yazi
-Type=Application
 MimeType=inode/directory
-Categories=System;FileManager;FileTools;ConsoleOnly
-Keywords=File;Manager;Explorer;Browser;Launcher
+Categories=System;FileManager;ConsoleOnly;
+Keywords=File;Manager;Explorer;Browser;Launcher;

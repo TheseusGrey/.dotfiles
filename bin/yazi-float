@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Launch yazi in a centered floating kitty window (~40% of focused monitor).
+# Used by keybind, desktop entry, and portal filechooser wrapper.
+set -euo pipefail
+
+# Resolve focused monitor logical size (fallback 3440x1440).
+W=3440
+H=1440
+if command -v hyprctl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+  size_line="$(hyprctl monitors -j 2>/dev/null | python3 -c '
+import sys, json
+try:
+    ms = json.load(sys.stdin)
+    m = next((x for x in ms if x.get("focused")), ms[0] if ms else None)
+    if m:
+        scale = float(m.get("scale", 1) or 1)
+        print(int(m.get("width", 3440) / scale), int(m.get("height", 1440) / scale))
+    else:
+        print(3440, 1440)
+except Exception:
+    print(3440, 1440)
+' 2>/dev/null || true)"
+  if [[ -n "${size_line:-}" ]]; then
+    read -r W H <<<"$size_line" || true
+  fi
+fi
+
+WW=$(( W * 40 / 100 ))
+HH=$(( H * 40 / 100 ))
+# Minimums so it's usable on small displays.
+(( WW < 900 )) && WW=900
+(( HH < 600 )) && HH=600
+
+# Launch kitty. Hyprland windowrules also match class/title yazi-float.
+kitty --class yazi-float --title yazi-float \
+  -o remember_window_size=no \
+  -o initial_window_width="${WW}" \
+  -o initial_window_height="${HH}" \
+  -o confirm_os_window_close=0 \
+  -e yazi "$@" &
+pid=$!
+
+# Best-effort: enforce float + 40% size + center (covers cases where windowrules miss).
+if command -v hyprctl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+  for _ in $(seq 1 30); do
+    sleep 0.05
+    win_info="$(hyprctl clients -j 2>/dev/null | python3 -c '
+import sys,json
+try:
+  cls=json.load(sys.stdin)
+  for c in cls:
+    if c.get("class")=="yazi-float" or c.get("initialClass")=="yazi-float" or c.get("title")=="yazi-float":
+      print(c.get("address","") + "\t" + ("1" if c.get("floating") else "0"))
+      break
+except Exception:
+  pass
+' 2>/dev/null || true)"
+    if [[ -n "$win_info" ]]; then
+      IFS=$'\t' read -r win_addr is_float <<<"$win_info"
+      if [[ -n "$win_addr" ]]; then
+        if [[ "$is_float" != "1" ]]; then
+          hyprctl dispatch setfloating "address:${win_addr}" >/dev/null 2>&1 || true
+        fi
+        hyprctl --batch "dispatch resizewindowpixel exact ${WW} ${HH},address:${win_addr}; dispatch centerwindow 1" >/dev/null 2>&1 || \
+        hyprctl --batch "dispatch resizewindowpixel exact ${WW} ${HH},address:${win_addr}; dispatch centerwindow" >/dev/null 2>&1 || true
+      fi
+      break
+    fi
+  done
+fi
+
+wait "$pid"

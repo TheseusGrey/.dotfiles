@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# xdg-desktop-portal-termfilechooser wrapper that opens yazi in a floating kitty window.
+#
+# Supports both common termfilechooser arg conventions:
+# - GermainZ fork: $1=multiple $2=directory $3=save $4=path $5=out
+# - hunkyburrito fork: $1=multiple $2=directory $3=save $4=path $5=out (similar) or
+#   older variants; we detect by arg count and treat last arg as the output file.
+#
+# Exits non-zero on missing deps so the portal can fall back to GTK.
+
+set -euo pipefail
+
+log() { printf 'yazi-filechooser: %s\n' "$*" >&2; }
+
+if [[ $# -lt 5 ]]; then
+  log "expected >=5 args, got $# ($*)"
+  exit 1
+fi
+
+multiple="$1"
+directory="$2"
+save="$3"
+path="$4"
+out="$5"
+# Some forks pass extra args; keep last as out if more were provided.
+if [[ $# -gt 5 ]]; then
+  out="${!#}"
+fi
+
+if [[ -z "$out" ]]; then
+  log "missing output file argument"
+  exit 1
+fi
+
+command -v yazi >/dev/null 2>&1 || { log "yazi not found"; exit 1; }
+command -v kitty >/dev/null 2>&1 || { log "kitty not found"; exit 1; }
+
+start="$path"
+[[ -n "$start" ]] || start="$HOME"
+
+# Some callers pass a file:// URI.
+if [[ "$start" == file://* ]]; then
+  start="${start#file://}"
+  start="$(printf '%b' "${start//%/\\x}")"
+fi
+
+# For save dialogs, start in the parent directory.
+if [[ "$save" == "1" && -n "$start" && "$start" != */ ]]; then
+  start="$(dirname -- "$start")"
+fi
+
+# If a file was passed for an open dialog, start in its directory.
+if [[ -f "$start" && "$directory" != "1" ]]; then
+  start="$(dirname -- "$start")"
+fi
+
+[[ -e "$start" ]] || start="$HOME"
+
+tmp="$(mktemp -t yazi-filechooser.XXXXXX)"
+cleanup() { rm -f -- "$tmp"; }
+trap cleanup EXIT
+
+# yazi writes selected path(s) to --chooser-file on quit.
+# Use the shared floating launcher so size/centering is consistent.
+launcher="$(dirname -- "${BASH_SOURCE[0]}")/yazi-float"
+if [[ -x "$launcher" ]]; then
+  "$launcher" --chooser-file="$tmp" -- "$start"
+else
+  kitty --class yazi-float --title yazi-float -e yazi --chooser-file="$tmp" -- "$start"
+fi
+
+if [[ -s "$tmp" ]]; then
+  cat -- "$tmp" > "$out"
+else
+  : > "$out"
+fi

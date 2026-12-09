@@ -6,7 +6,9 @@ local mainMod = "SUPER"
 -- Assign apps
 local term = "kitty"
 local editor = "nvim"
-local file = "dolphin"
+-- Default file manager: yazi in a floating kitty window (class/title yazi-float).
+-- Dolphin remains installed as a fallback file manager.
+local file = os.getenv("HOME") .. "/.dotfiles/bin/yazi-float"
 local browser = "zen"
 local qsh = os.getenv("HOME") .. "/.local/bin/qsh"
 
