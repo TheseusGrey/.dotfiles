@@ -15,6 +15,7 @@ import qs.components as Tui
 //   nmcli -t -f NAME,TYPE connection show --active
 Item {
     id: root
+    implicitHeight: mainColumn.implicitHeight
 
     // ─── Data model ──────────────────────────────────────────────────
     property var networks: []
@@ -439,6 +440,7 @@ Item {
 
     // ─── Layout ──────────────────────────────────────────────────────
     ColumnLayout {
+        id: mainColumn
         anchors.fill: parent
         spacing: Theme.itemSpacing
 

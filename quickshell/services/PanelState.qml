@@ -13,8 +13,8 @@ Singleton {
     // Values: "left", "right", ""
     property string activePanel: ""
 
-    // What content the right panel should show when open
-    // Values: "volume", "brightness", "wifi", "bluetooth", "power", "notifications", "keybinds", ""
+    // What content the dynamic island / right context panel should show.
+    // Values: "volume", "brightness", "wifi", "bluetooth", "power", "notifications", "keybinds", "menu", "theme", ""
     property string rightPanelContext: ""
 
     // Last expanded context, used by toggleRight() so the panel reopens where
@@ -161,7 +161,8 @@ Singleton {
         if (rightPanelContext !== "") {
             closeRight();
         } else {
-            showRight(lastRightContext || "menu");
+            // Always open to the base menu (super+p entry point).
+            showRight("menu");
         }
     }
 

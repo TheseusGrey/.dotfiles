@@ -11,6 +11,7 @@ import qs.components as Tui
 // letters from PanelKeys open a section directly.
 Item {
     id: root
+    implicitHeight: mainColumn.implicitHeight
 
     readonly property var entries: PanelKeys.sections
     property int selectedIndex: 0
@@ -36,6 +37,7 @@ Item {
     }
 
     ColumnLayout {
+        id: mainColumn
         anchors.fill: parent
         spacing: Theme.itemSpacing
 
@@ -70,11 +72,6 @@ Item {
             }
         }
 
-        Tui.TuiText {
-            Layout.fillWidth: true
-            text: "j/k move  enter open  tab section  esc close"
-            textColor: Theme.textMuted
-            font.pixelSize: Theme.fontSizeSmall
-        }
+
     }
 }

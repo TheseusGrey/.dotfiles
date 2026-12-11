@@ -9,7 +9,7 @@ The frame provides these items:
 
 - A status bar on the top edge.
 - A workspaces rail and a system rail on the left edge.
-- A context panel on the right edge.
+- A dynamic island drop-down from the top center for context panels (volume, network, power, theme, etc.).
 - A footer with key hints on the bottom edge.
 - An application finder.
 - An OSD for volume and brightness.
@@ -125,8 +125,8 @@ The available commands are:
 | `qsh finder screenshot` | Open the screenshot finder. |
 | `qsh finder keybinds` | Open the keybind finder. |
 | `qsh finder toggle` | Open or close the finder. |
-| `qsh panel open <context>` | Open the right panel. The context choices are `volume`, `brightness`, `wifi`, `bluetooth`, `power`, `notifications`, `keybinds`, `menu`. |
-| `qsh panel toggle` | Toggle the right panel. It reopens the last context you were in, or the menu on first use. |
+| `qsh panel open <context>` | Open the dynamic island panel. The context choices are `volume`, `brightness`, `wifi`, `bluetooth`, `power`, `notifications`, `keybinds`, `menu`, `theme`. |
+| `qsh panel toggle` | Toggle the dynamic island panel. It reopens the last context you were in, or the menu on first use. |
 | `qsh panel left` | Expand or collapse the left rail. |
 | `qsh panel close` | Close all panels. |
 | `qsh osd volume <0-1> [muted]` | Show the volume OSD. The level is a number from `0` to `1`. The `muted` value is `true` or `false`. |
@@ -185,15 +185,15 @@ The methods of this target are:
 | `closeAll` | Close all panels. |
 | `toggleFinder` | Open or close the finder. |
 | `openFinder <mode>` | Open the finder in the given mode. |
-| `toggleVolume` | Open the volume panel. |
-| `toggleBrightness` | Open the brightness panel. |
-| `toggleWifi` | Open the wifi panel. |
-| `toggleBluetooth` | Open the bluetooth panel. |
-| `togglePower` | Open the power panel. |
-| `toggleNotifications` | Open the notifications panel. |
-| `toggleKeybinds` | Open the keybind panel. |
-| `toggleMenu` | Open the context menu. |
-| `toggleTheme` | Open the theme switcher panel. |
+| `toggleVolume` | Open the volume panel (dynamic island). |
+| `toggleBrightness` | Open the brightness panel (dynamic island). |
+| `toggleWifi` | Open the wifi panel (dynamic island). |
+| `toggleBluetooth` | Open the bluetooth panel (dynamic island). |
+| `togglePower` | Open the power panel (dynamic island). |
+| `toggleNotifications` | Open the notifications panel (dynamic island). |
+| `toggleKeybinds` | Open the keybind panel (dynamic island). |
+| `toggleMenu` | Open the context menu (dynamic island). |
+| `toggleTheme` | Open the theme switcher panel (dynamic island). |
 | `dismissNotifications` | Clear all notifications. |
 | `osdVolume <level> <muted>` | Show the volume OSD. |
 | `osdBrightness <level>` | Show the brightness OSD. |
@@ -206,16 +206,17 @@ qsh call tui.shell <method> [args...]
 
 ## Keyboard navigation
 
-The whole right panel is operable without a mouse. Each context widget is
-created the first time you open it, so startup does not poll a dozen external
-tools for panels that are never used. Switching away destroys that widget, so
-its in-memory state (scroll position, queued work) resets on the next open.
+The dynamic island context panel is operable without a mouse. Each context
+widget is created the first time you open it, so startup does not poll a dozen
+external tools for panels that are never used. Switching away destroys that
+widget, so its in-memory state (scroll position, queued work) resets on the
+next open.
 
-Press `SUPER + P` (or run `qsh panel toggle`) to open it. It reopens the
-context you used last, so the same shortcut gets you back to volume, power,
-notifications, and so on.
+Press `SUPER + P` (or run `qsh panel toggle`) to open it. It drops down from
+the top center and reopens the context you used last, so the same shortcut gets
+you back to volume, power, notifications, and so on.
 
-The panel owns the keyboard only while it is open, so its keys are bare keys
+The island owns the keyboard only while it is open, so its keys are bare keys
 (no modifier). The footer strip and each panel's help line show the keys for
 the current context.
 

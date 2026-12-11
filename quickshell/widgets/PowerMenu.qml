@@ -14,6 +14,7 @@ import qs.components as Tui
 //   - Uptime refreshes every 60s.
 Item {
     id: root
+    implicitHeight: mainColumn.implicitHeight
 
     // ─── Actions model ───────────────────────────────────────────────
     readonly property var actions: [
@@ -107,6 +108,7 @@ Item {
 
     // ─── Layout ──────────────────────────────────────────────────────
     ColumnLayout {
+        id: mainColumn
         anchors.fill: parent
         spacing: 0
 

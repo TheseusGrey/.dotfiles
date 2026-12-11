@@ -28,16 +28,18 @@ Item {
     property string colTertiary: Theme.border
 
     implicitWidth: 160
-    implicitHeight: 110
+    implicitHeight: thumbCol.implicitHeight
 
     ColumnLayout {
+        id: thumbCol
         anchors.fill: parent
         spacing: 2
 
         // ─── Image preview (16:9) ────────────────────────────────────
         Item {
+            id: preview
             Layout.fillWidth: true
-            Layout.preferredHeight: root.width * 0.5625
+            Layout.preferredHeight: Math.round(preview.width * 0.5625)
 
             Rectangle {
                 anchors.fill: parent

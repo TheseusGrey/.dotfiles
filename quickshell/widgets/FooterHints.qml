@@ -30,7 +30,7 @@ Item {
         { key: "1-9",   label: "workspaces" }
     ]
 
-    // ─── Per-context hint sets (right panel / finder) ────────────────
+    // ─── Per-context hint sets (dynamic island / finder) ─────────────
     // Panel hints come from PanelKeys, the same map the dispatcher uses, so
     // the footer always describes keys that actually work.
 

@@ -308,16 +308,11 @@ Item {
     }
 
     // ─── Layout ─────────────────────────────────────────────────────
-    Flickable {
+    // Controls are fixed at the top; only the wallpaper grid scrolls.
+    ColumnLayout {
+        id: column
         anchors.fill: parent
-        contentHeight: column.implicitHeight
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-
-        ColumnLayout {
-            id: column
-            width: parent.width
-            spacing: Theme.itemSpacing
+        spacing: Theme.itemSpacing
 
             // ─── Sync toggle ────────────────────────────────────────
             RowLayout {
@@ -540,28 +535,35 @@ Item {
                 }
             }
 
-            GridLayout {
-                id: wallGrid
+            Flickable {
+                id: wallFlick
                 Layout.fillWidth: true
-                columns: 2
-                columnSpacing: Theme.itemSpacing
-                rowSpacing: Theme.itemSpacing
+                Layout.fillHeight: true
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                contentWidth: width
+                contentHeight: wallGrid.implicitHeight
 
-                Repeater {
-                    model: root.wallpapers
+                GridLayout {
+                    id: wallGrid
+                    width: wallFlick.width
+                    columns: 2
+                    columnSpacing: Theme.itemSpacing
+                    rowSpacing: Theme.itemSpacing
 
-                    WallpaperThumb {
-                        required property string modelData
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: wallGrid.width / 2 - Theme.itemSpacing / 2
-                        fileName: modelData
-                        active: root.visible
-                        onApplied: root.applyWallpaper(modelData)
+                    Repeater {
+                        model: root.wallpapers
+
+                        WallpaperThumb {
+                            required property string modelData
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: (wallGrid.width - wallGrid.columnSpacing) / 2
+                            fileName: modelData
+                            active: root.visible
+                            onApplied: root.applyWallpaper(modelData)
+                        }
                     }
                 }
             }
-
-            Item { Layout.fillHeight: true }
         }
-    }
 }

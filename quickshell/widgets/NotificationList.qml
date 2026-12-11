@@ -12,6 +12,7 @@ import qs.components as Tui
 // - Header: count, sound state toggle, and clear action
 Item {
     id: root
+    implicitHeight: mainColumn.implicitHeight
 
     readonly property var notifications: NotificationManager.notifications
     readonly property var items: notifications.values
@@ -83,6 +84,7 @@ Item {
     }
 
     ColumnLayout {
+        id: mainColumn
         anchors.fill: parent
         spacing: 0
 

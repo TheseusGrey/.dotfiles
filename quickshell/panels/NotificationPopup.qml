@@ -22,7 +22,8 @@ PanelWindow {
     anchors.right: true
 
     margins.top: Theme.topPanelHeight + 8
-    margins.right: (PanelState.rightPanelContext !== "" ? Theme.rightPanelExpanded : Theme.rightPanelCollapsed) + 8
+    // Keep clear of the (empty) right-edge panel placeholder.
+    margins.right: Theme.rightPanelCollapsed + 8
 
     // Extra width reserves room for the hard rightward shadow.
     readonly property int shadowOffsetX: 10
@@ -33,7 +34,9 @@ PanelWindow {
     implicitHeight: Math.max(1, popupColumn.implicitHeight + Theme.panelPadding * 2)
 
     exclusionMode: ExclusionMode.Ignore
-    visible: popupModel.count > 0 && PanelState.rightPanelContext !== "notifications"
+    // Hide while the island is showing notifications (or any island context),
+    // so the drop-down feels like the single source of truth.
+    visible: popupModel.count > 0 && PanelState.rightPanelContext === ""
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Overlay

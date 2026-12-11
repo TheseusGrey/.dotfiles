@@ -13,6 +13,7 @@ import qs.components as Tui
 // Monitor sources (loopback) are filtered out.
 Item {
     id: root
+    implicitHeight: mainColumn.implicitHeight
 
     // ─── Output data model ───────────────────────────────────────────
     property var sinks: []
@@ -367,6 +368,7 @@ Item {
 
     // ─── Layout ──────────────────────────────────────────────────────
     ColumnLayout {
+        id: mainColumn
         anchors.fill: parent
         spacing: Theme.itemSpacing
 

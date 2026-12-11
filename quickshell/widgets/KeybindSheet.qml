@@ -13,6 +13,7 @@ import qs.components as Tui
 // arrow points at its description, so the key↔action pairing is unambiguous.
 Item {
     id: root
+    implicitHeight: mainColumn.implicitHeight
 
     // ─── Data model ──────────────────────────────────────────────────
     property var groups: []
@@ -201,6 +202,7 @@ Item {
 
     // ─── Layout ──────────────────────────────────────────────────────
     ColumnLayout {
+        id: mainColumn
         anchors.fill: parent
         spacing: 0
 

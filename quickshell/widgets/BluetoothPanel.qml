@@ -19,6 +19,7 @@ import qs.components as Tui
 //   bluetoothctl show              → adapter powered state
 Item {
     id: root
+    implicitHeight: mainColumn.implicitHeight
 
     // ─── Data model ──────────────────────────────────────────────────
     property var devices: []
@@ -271,6 +272,7 @@ Item {
 
     // ─── Layout ──────────────────────────────────────────────────────
     ColumnLayout {
+        id: mainColumn
         anchors.fill: parent
         spacing: Theme.itemSpacing
 
