@@ -65,14 +65,14 @@ PanelWindow {
         grabArmed = false;
         if (visible) {
             grabArmTimer.restart();
-        } else if (grab.active) {
-            grab.active = false;
+        } else {
+            if (grab.active) grab.active = false;
         }
     }
 
     Timer {
         id: grabArmTimer
-        interval: 120
+        interval: 60
         repeat: false
         onTriggered: {
             if (!root.visible) return;
@@ -83,7 +83,7 @@ PanelWindow {
 
     Timer {
         id: grabSettleTimer
-        interval: 180
+        interval: 80
         repeat: false
         onTriggered: if (root.visible) root.grabArmed = true;
     }
@@ -114,10 +114,10 @@ PanelWindow {
         opacity: root.visible ? 1 : 0
 
         Behavior on y {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.animDurationSlow; easing.type: Easing.OutCubic }
         }
         Behavior on opacity {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.animDuration; easing.type: Easing.OutCubic }
         }
 
         // Shadow source: opaque rect matching the frame; the frame covers it,

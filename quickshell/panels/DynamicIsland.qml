@@ -26,7 +26,7 @@ PanelWindow {
     readonly property string contextTitle: PanelKeys.titleFor(PanelState.rightPanelContext)
 
     // Compact menu, wider for content-heavy panels.
-    readonly property int islandWidth: {
+    readonly property int preferredIslandWidth: {
         switch (PanelState.rightPanelContext) {
             case "theme":         return 760;
             case "keybinds":      return 640;
@@ -36,6 +36,18 @@ PanelWindow {
             default:              return 440;
         }
     }
+
+    // Ensure header (title + section buttons + pin/back) and key-hint row
+    // don't clip; clamp to screen so the island stays on-screen.
+    readonly property int maxIslandWidth: root.screen
+        ? Math.max(360, root.screen.width - 48)
+        : 900
+    readonly property int headerNeededWidth: headerRow.implicitWidth + (Theme.borderWidth + Theme.panelPadding) * 2 + 8
+    readonly property int hintsNeededWidth: keyHints.implicitWidth + (Theme.borderWidth + Theme.panelPadding) * 2 + 8
+    readonly property int islandWidth: Math.min(
+        root.maxIslandWidth,
+        Math.max(root.preferredIslandWidth, root.headerNeededWidth, root.hintsNeededWidth)
+    )
 
     // Preferred content height per context (before clamping to screen).
     function preferredContentHeight() {
@@ -55,7 +67,7 @@ PanelWindow {
 
     // Header + paddings + fixed keyhints bar chrome inside the frame.
     readonly property int islandChrome: (Theme.borderWidth + Theme.panelPadding) * 2
-        + (Tui.TuiMetrics.lineHeight + Theme.panelPadding) // header
+        + headerRow.implicitHeight + Theme.panelPadding // header (measured)
         + (Tui.TuiMetrics.lineHeight + Theme.itemSpacing + 10) // keyhints bar
         + (Theme.itemSpacing * 3) + 12
 
@@ -90,38 +102,17 @@ PanelWindow {
     // ─── Keyboard navigation ─────────────────────────────────────────
     property int keyFocusAttempts: 0
 
-    function activeWidget() {
-        switch (PanelState.rightPanelContext) {
-            case "volume":        return volumeLoader.item;
-            case "brightness":    return brightnessLoader.item;
-            case "wifi":          return wifiLoader.item;
-            case "bluetooth":     return bluetoothLoader.item;
-            case "power":         return powerLoader.item;
-            case "notifications": return notificationLoader.item;
-            case "keybinds":      return keybindsLoader.item;
-            case "menu":          return menuLoader.item;
-            case "theme":         return themeLoader.item;
-            default:              return null;
-        }
-    }
+    function activeWidget() { return contentLoader.item; }
 
     function moveSection(delta) {
         const sections = PanelKeys.sections;
         if (sections.length === 0) return;
-
         let index = -1;
         for (let i = 0; i < sections.length; i++) {
-            if (sections[i].context === PanelState.rightPanelContext) {
-                index = i;
-                break;
-            }
+            if (sections[i].context === PanelState.rightPanelContext) { index = i; break; }
         }
-
-        if (index === -1) {
-            index = delta > 0 ? 0 : sections.length - 1;
-        } else {
-            index = (index + delta + sections.length) % sections.length;
-        }
+        index = index === -1 ? (delta > 0 ? 0 : sections.length - 1)
+                             : (index + delta + sections.length) % sections.length;
         PanelState.showRight(sections[index].context);
     }
 
@@ -133,39 +124,31 @@ PanelWindow {
         // for the power context so holding a key can never arm-and-confirm.
         if (event.isAutoRepeat && PanelState.rightPanelContext === "power") return true;
 
+        const widget = root.activeWidget();
         // In the power menu, esc cancels an armed action before closing.
         if (PanelState.rightPanelContext === "power" && key === "esc"
-                && powerLoader.item && powerLoader.item.confirmIndex >= 0) {
-            powerLoader.item.confirmIndex = -1;
-            powerLoader.item.confirmRemaining = 0;
+                && widget && widget.confirmIndex >= 0) {
+            widget.confirmIndex = -1;
+            widget.confirmRemaining = 0;
             return true;
         }
 
         const global = PanelKeys.globalFor(key);
         if (global) {
             switch (global.action) {
-                case "close":
-                    PanelState.closeRight();
-                    return true;
+                case "close":       PanelState.closeRight(); return true;
                 case "back":
                     if (PanelState.rightPanelCanGoBack) PanelState.goBackToMenu();
                     else PanelState.closeRight();
                     return true;
-                case "nextSection":
-                    root.moveSection(1);
-                    return true;
-                case "prevSection":
-                    root.moveSection(-1);
-                    return true;
+                case "nextSection": root.moveSection(1); return true;
+                case "prevSection": root.moveSection(-1); return true;
             }
         }
 
-        const widget = root.activeWidget();
         if (!widget || typeof widget.handlePanelAction !== "function") return false;
-
         const binding = PanelKeys.actionFor(PanelState.rightPanelContext, key);
         if (!binding) return false;
-
         return widget.handlePanelAction(binding.action, binding.arg) !== false;
     }
 
@@ -210,7 +193,7 @@ PanelWindow {
 
     Timer {
         id: grabArmTimer
-        interval: 120
+        interval: 60
         repeat: false
         onTriggered: {
             if (!root.isOpen) return;
@@ -221,7 +204,7 @@ PanelWindow {
 
     Timer {
         id: grabSettleTimer
-        interval: 180
+        interval: 80
         repeat: false
         onTriggered: if (root.isOpen) root.grabArmed = true;
     }
@@ -306,8 +289,9 @@ PanelWindow {
                 anchors.fill: parent
                 spacing: Theme.itemSpacing
 
-                // ─── Header: title + section glyphs + back button ────
+                // ─── Header: title + section glyphs + pin/back ────
                 RowLayout {
+                    id: headerRow
                     Layout.fillWidth: true
                     spacing: Theme.itemSpacing
 
@@ -316,11 +300,14 @@ PanelWindow {
                         textColor: Theme.titleColor
                         font.bold: true
                         Layout.fillWidth: true
+                        Layout.minimumWidth: Tui.TuiMetrics.cellWidth * 8
+                        elide: Text.ElideRight
                         horizontalAlignment: Text.AlignLeft
                     }
 
                     // Quick section dots/glyphs so the island feels like a switcher.
                     Row {
+                        id: sectionRow
                         spacing: 2
                         visible: root.isOpen
                         Repeater {
@@ -336,6 +323,17 @@ PanelWindow {
                                 onClicked: PanelState.showRight(modelData.context)
                             }
                         }
+                    }
+
+                    Tui.TuiButton {
+                        text: PanelState.isPinned(PanelState.rightPanelContext) ? "󰐃 pin" : "󰐄 pin"
+                        variant: "body"
+                        width: Tui.TuiMetrics.cellWidth * 8
+                        height: Tui.TuiMetrics.lineHeight + Theme.panelPadding
+                        visible: PanelState.rightPanelContext !== ""
+                        active: PanelState.isPinned(PanelState.rightPanelContext)
+                        activeColor: Theme.accentSecondary
+                        onClicked: PanelState.togglePinned(PanelState.rightPanelContext)
                     }
 
                     Tui.TuiButton {
@@ -370,41 +368,37 @@ PanelWindow {
                         id: contentInner
                         width: contentFlick.width
                         implicitHeight: {
-                            const childH = (activeLoader && activeLoader.item && activeLoader.item.implicitHeight > 0)
-                                ? activeLoader.item.implicitHeight : 0;
+                            const childH = (contentLoader.item && contentLoader.item.implicitHeight > 0)
+                                ? contentLoader.item.implicitHeight : 0;
                             return Math.max(contentFlick.height, childH, preferredMin);
                         }
                         height: implicitHeight
-
-                        readonly property var activeLoader: {
-                            switch (PanelState.rightPanelContext) {
-                                case "volume":        return volumeLoader;
-                                case "brightness":    return brightnessLoader;
-                                case "wifi":          return wifiLoader;
-                                case "bluetooth":     return bluetoothLoader;
-                                case "power":         return powerLoader;
-                                case "notifications": return notificationLoader;
-                                case "keybinds":      return keybindsLoader;
-                                case "menu":          return menuLoader;
-                                case "theme":         return themeLoader;
-                                default:              return null;
-                            }
-                        }
 
                         // Fallback minimum so content is scrollable on small screens
                         // even when the widget doesn't report implicitHeight.
                         // Theme manages its own fixed-header + scrolling layout.
                         readonly property int preferredMin: PanelState.rightPanelContext === "theme" ? 0 : root.preferredContentHeight()
 
-                        Loader { id: volumeLoader;        active: PanelState.rightPanelContext === "volume";        width: parent.width; height: parent.height; sourceComponent: volumeComponent }
-                        Loader { id: brightnessLoader;    active: PanelState.rightPanelContext === "brightness";    width: parent.width; height: parent.height; sourceComponent: brightnessComponent }
-                        Loader { id: wifiLoader;          active: PanelState.rightPanelContext === "wifi";          width: parent.width; height: parent.height; sourceComponent: wifiComponent }
-                        Loader { id: bluetoothLoader;     active: PanelState.rightPanelContext === "bluetooth";     width: parent.width; height: parent.height; sourceComponent: bluetoothComponent }
-                        Loader { id: powerLoader;         active: PanelState.rightPanelContext === "power";         width: parent.width; height: parent.height; sourceComponent: powerComponent }
-                        Loader { id: notificationLoader;  active: PanelState.rightPanelContext === "notifications"; width: parent.width; height: parent.height; sourceComponent: notificationComponent }
-                        Loader { id: keybindsLoader;      active: PanelState.rightPanelContext === "keybinds";      width: parent.width; height: parent.height; sourceComponent: keybindsComponent }
-                        Loader { id: menuLoader;          active: PanelState.rightPanelContext === "menu";          width: parent.width; height: parent.height; sourceComponent: menuComponent }
-                        Loader { id: themeLoader;         active: PanelState.rightPanelContext === "theme";         width: parent.width; height: parent.height; sourceComponent: themeComponent }
+                        Loader {
+                            id: contentLoader
+                            width: parent.width
+                            height: parent.height
+                            active: PanelState.rightPanelContext !== ""
+                            sourceComponent: {
+                                switch (PanelState.rightPanelContext) {
+                                    case "volume":        return volumeComponent;
+                                    case "brightness":    return brightnessComponent;
+                                    case "wifi":          return wifiComponent;
+                                    case "bluetooth":     return bluetoothComponent;
+                                    case "power":         return powerComponent;
+                                    case "notifications": return notificationComponent;
+                                    case "keybinds":      return keybindsComponent;
+                                    case "menu":          return menuComponent;
+                                    case "theme":         return themeComponent;
+                                    default:              return null;
+                                }
+                            }
+                        }
                     }
                 }
 

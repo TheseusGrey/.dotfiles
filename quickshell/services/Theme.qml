@@ -73,8 +73,8 @@ Singleton {
     readonly property real lineHeight: -1  // set by TuiMetrics
 
     // ─── Animation ───────────────────────────────────────────────────
-    readonly property int animDuration: 150
-    readonly property int animDurationSlow: 300
+    readonly property int animDuration: 100
+    readonly property int animDurationSlow: 160
 
     // ─── Human-readable section title default ─────────────────────
     readonly property color titleColor: Colors.textPrimary

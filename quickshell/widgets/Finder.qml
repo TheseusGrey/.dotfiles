@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 import qs.components as Tui
+import "finderLogic.js" as FinderLogic
 
 // Finder — multi-mode fuzzy search launcher.
 //
@@ -111,12 +112,12 @@ Item {
             let result = [];
             for (let i = 0; i < parsed.length; i++) {
                 const b = parsed[i];
-                const mods = root.modMaskToString(b.modmask || 0);
+                const mods = FinderLogic.modMaskToString(b.modmask || 0);
                 const key = b.key || "";
                 const combo = mods ? mods + " + " + key : key;
-                const dispatcher = root.dispatcherName(b.dispatcher);
+                const dispatcher = FinderLogic.dispatcherName(b.dispatcher);
                 const arg = b.arg == null ? "" : String(b.arg);
-                const desc = b.description || root.dispatcherDescription(dispatcher, arg);
+                const desc = b.description || FinderLogic.dispatcherDescription(dispatcher, arg);
                 result.push({
                     name: combo,
                     subtitle: desc,
@@ -133,44 +134,6 @@ Item {
     }
 
     // Hyprland reports `focus` for hyprlang and `HL.Dispatcher(focus)` for lua.
-    function dispatcherName(raw) {
-        const value = (raw || "").toLowerCase();
-        const lua = /^hl\.dispatcher\(([^)]+)\)$/.exec(value);
-        return lua ? lua[1] : value;
-    }
-
-    function modMaskToString(mask) {
-        let parts = [];
-        if (mask & 64) parts.push("super");
-        if (mask & 1) parts.push("shift");
-        if (mask & 4) parts.push("ctrl");
-        if (mask & 8) parts.push("alt");
-        return parts.join("+");
-    }
-
-    function dispatcherDescription(dispatcher, arg) {
-        switch (dispatcher) {
-            case "exec":
-            case "exec_cmd":
-                return arg ? arg.split("/").pop().split(" ")[0] : "run command";
-            case "killactive":
-            case "closewindow":
-            case "close": return "close window";
-            case "movefocus":
-            case "focus": return "focus " + arg;
-            case "workspace": return "workspace " + arg;
-            case "movetoworkspace": return "move to ws " + arg;
-            case "movewindow":
-            case "move": return "move window " + arg;
-            case "resizeactive":
-            case "resize": return "resize window";
-            case "togglefloating": return "toggle float";
-            case "fullscreen": return "fullscreen";
-            case "togglesplit":
-            case "layout": return "toggle split";
-            default: return dispatcher + (arg ? " " + arg : "");
-        }
-    }
 
     // ─── Initialization ──────────────────────────────────────────────
     Component.onCompleted: {
@@ -290,144 +253,8 @@ Item {
         }
     }
 
-    // ─── fzf-equivalent fuzzy matching ───────────────────────────────
-    // Returns { score: number, indices: number[] } or null if no match.
-    //
-    // Scoring rules (modeled after fzf's algorithm):
-    //   +1 per matched char
-    //   +5 bonus for word boundary match (after space, -, _, /)
-    //   +3 bonus for camelCase boundary (lowercase→uppercase)
-    //   +consecutive*2 bonus for consecutive matched chars
-    //   +10 bonus for first char match (prefix match)
-    //   -1 penalty per gap between matches (max -3 per gap)
-    //
-    function fuzzyMatch(query, target) {
-        if (query === "") return { score: 0, indices: [] };
-
-        const q = query.toLowerCase();
-        const t = target.toLowerCase();
-        const tOrig = target;
-        const qLen = q.length;
-        const tLen = t.length;
-
-        // Quick reject: query longer than target
-        if (qLen > tLen) return null;
-
-        // Quick check: all chars exist in target
-        let checkIdx = 0;
-        for (let i = 0; i < qLen; i++) {
-            checkIdx = t.indexOf(q[i], checkIdx);
-            if (checkIdx === -1) return null;
-            checkIdx++;
-        }
-
-        // Full scoring pass with backtracking for optimal match
-        const result = root.fuzzyMatchRecursive(q, t, tOrig, 0, 0, [], 0);
-        return result;
-    }
-
-    function fuzzyMatchRecursive(query, targetLower, targetOrig, qi, ti, indices, depth) {
-        if (depth > 10) return null;  // recursion limit
-        if (qi === query.length) {
-            // Score the match
-            return { score: root.scoreMatch(indices, targetLower, targetOrig), indices: indices };
-        }
-        if (ti >= targetLower.length) return null;
-
-        let bestResult = null;
-
-        for (let i = ti; i < targetLower.length; i++) {
-            if (targetLower[i] === query[qi]) {
-                // Try matching here
-                const newIndices = indices.concat([i]);
-                const result = root.fuzzyMatchRecursive(query, targetLower, targetOrig, qi + 1, i + 1, newIndices, depth + 1);
-                if (result && (!bestResult || result.score > bestResult.score)) {
-                    bestResult = result;
-                }
-                // Only try the first few alternatives to keep performance sane
-                if (depth > 3) break;
-            }
-        }
-        return bestResult;
-    }
-
-    function scoreMatch(indices, targetLower, targetOrig) {
-        let score = 0;
-        let consecutive = 0;
-
-        for (let i = 0; i < indices.length; i++) {
-            const idx = indices[i];
-            score += 1;  // base point per match
-
-            // First char bonus
-            if (idx === 0) score += 10;
-
-            // Consecutive bonus
-            if (i > 0 && idx === indices[i - 1] + 1) {
-                consecutive++;
-                score += consecutive * 2;
-            } else {
-                // Gap penalty (mild)
-                if (i > 0) {
-                    const gap = idx - indices[i - 1] - 1;
-                    score -= Math.min(gap, 3);
-                }
-                consecutive = 0;
-            }
-
-            // Word boundary bonus
-            if (idx === 0 || " -_/".indexOf(targetLower[idx - 1]) !== -1) {
-                score += 5;
-            }
-
-            // CamelCase bonus
-            if (idx > 0 && targetOrig[idx - 1] === targetOrig[idx - 1].toLowerCase()
-                && targetOrig[idx] === targetOrig[idx].toUpperCase()
-                && targetOrig[idx] !== targetOrig[idx].toLowerCase()) {
-                score += 3;
-            }
-        }
-
-        // Length penalty: prefer shorter targets (less noise)
-        score -= Math.floor(targetLower.length / 10);
-
-        return score;
-    }
-
-    // ─── Highlight rendering ─────────────────────────────────────────
-    // Takes a string and array of matched indices, returns RichText HTML
-    // with matched chars in the given highlight color (accent by default).
-    function highlightMatch(text, indices, hlColor) {
-        if (!indices || indices.length === 0) {
-            return escapeHtml(text);
-        }
-
-        const indexSet = {};
-        for (let i = 0; i < indices.length; i++) {
-            indexSet[indices[i]] = true;
-        }
-
-        let result = "";
-        let inHighlight = false;
-
-        for (let i = 0; i < text.length; i++) {
-            const isMatch = indexSet[i] === true;
-            if (isMatch && !inHighlight) {
-                result += '<span style="color:' + (hlColor || Theme.accent) + ';font-weight:bold">';
-                inHighlight = true;
-            } else if (!isMatch && inHighlight) {
-                result += '</span>';
-                inHighlight = false;
-            }
-            result += escapeHtml(text[i]);
-        }
-        if (inHighlight) result += '</span>';
-        return result;
-    }
-
-    function escapeHtml(str) {
-        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    }
+    // ─── Highlighting (pure logic in finderLogic.js) ────────────────
+    function highlightMatch(text, indices, hlColor) { return FinderLogic.highlightMatch(text, indices, hlColor || Theme.accent); }
 
     // ─── Filtering (all modes) ───────────────────────────────────────
     function updateFilter() {
@@ -435,119 +262,20 @@ Item {
         // many incremental changes at login; ignoring them here keeps startup
         // cheap without changing what the finder shows once it is opened.
         if (!root.panelOpen) return;
-        const items = getSourceItems();
-        if (root.query === "") {
-            // No query — show all items without highlighting
-            let result = [];
-            const limit = Math.min(items.length, 50);
-            for (let i = 0; i < limit; i++) {
-                result.push({
-                    name: items[i].name,
-                    subtitle: items[i].subtitle || "",
-                    data: items[i],
-                    matchIndices: []
-                });
-            }
-            root.filteredItems = result;
-        } else {
-            let scored = [];
-            for (let i = 0; i < items.length; i++) {
-                const item = items[i];
-                // Match against name primarily
-                const nameResult = fuzzyMatch(root.query, item.name);
-                // Also try matching against subtitle for better recall
-                const subResult = item.subtitle ? fuzzyMatch(root.query, item.subtitle) : null;
-                // Also try keywords (semicolon-separated, treated as space-separated terms)
-                const kwResult = item.keywords ? fuzzyMatch(root.query, item.keywords.replace(/;/g, " ")) : null;
-
-                let bestScore = 0;
-                let bestIndices = [];
-                let matchedField = "name";
-
-                if (nameResult) {
-                    bestScore = nameResult.score;
-                    bestIndices = nameResult.indices;
-                }
-                if (subResult && subResult.score > bestScore) {
-                    bestScore = subResult.score;
-                    bestIndices = subResult.indices;
-                    matchedField = "subtitle";
-                }
-                if (kwResult && kwResult.score > bestScore) {
-                    // Keywords matched — show as name match (no highlight on keywords)
-                    bestScore = kwResult.score;
-                    bestIndices = [];
-                    matchedField = "name";
-                }
-
-                if (bestScore > 0) {
-                    scored.push({
-                        name: item.name,
-                        subtitle: item.subtitle || "",
-                        data: item,
-                        score: bestScore,
-                        matchIndices: matchedField === "name" ? bestIndices : [],
-                        subtitleIndices: matchedField === "subtitle" ? bestIndices : []
-                    });
-                }
-            }
-            scored.sort((a, b) => b.score - a.score);
-            root.filteredItems = scored.slice(0, 50);
-        }
+        root.filteredItems = FinderLogic.filterItems(root.query, getSourceItems(), 50);
         root.selectedIndex = 0;
     }
 
     function getSourceItems() {
         switch (root.currentMode) {
             case "apps":
-                const entries = DesktopEntries.applications.values;
-                let apps = [];
-                for (let i = 0; i < entries.length; i++) {
-                    const e = entries[i];
-                    apps.push({
-                        name: e.name,
-                        subtitle: e.comment || e.genericName || "",
-                        keywords: (e.keywords || []).join(";"),
-                        entry: e,
-                        type: "app"
-                    });
-                    // Include desktop actions as separate entries
-                    if (e.actions && e.actions.length > 0) {
-                        for (let j = 0; j < e.actions.length; j++) {
-                            const action = e.actions[j];
-                            apps.push({
-                                name: e.name + " — " + action.name,
-                                subtitle: "",
-                                keywords: "",
-                                entry: e,
-                                action: action,
-                                type: "app"
-                            });
-                        }
-                    }
-                }
-                return apps;
+                return FinderLogic.appItems(DesktopEntries.applications.values || []);
             case "screenshot":
-                return root.screenshotActions.map(a => ({
-                    name: a.name,
-                    subtitle: a.icon,
-                    cmd: a.cmd,
-                    type: "screenshot"
-                }));
+                return root.screenshotActions.map(a => ({ name: a.name, subtitle: a.icon, cmd: a.cmd, type: "screenshot" }));
             case "keybinds":
-                return root.allKeybinds.map(k => ({
-                    name: k.name,
-                    subtitle: k.subtitle,
-                    dispatcher: k.dispatcher,
-                    arg: k.arg,
-                    type: "keybind"
-                }));
+                return root.allKeybinds.map(k => ({ name: k.name, subtitle: k.subtitle, dispatcher: k.dispatcher, arg: k.arg, type: "keybind" }));
             case "custom":
-                return FinderServer.customItems.map(item => ({
-                    name: item,
-                    subtitle: "",
-                    type: "custom"
-                }));
+                return FinderServer.customItems.map(item => ({ name: item, subtitle: "", type: "custom" }));
             default:
                 return [];
         }
@@ -834,7 +562,7 @@ Item {
                                         return root.highlightMatch(d.name, d.matchIndices,
                                             resultItem.isSelected ? Theme.bg : Theme.accent);
                                     }
-                                    return root.escapeHtml(d.name);
+                                    return FinderLogic.escapeHtml(d.name);
                                 }
                                 textFormat: Text.RichText
                                 color: resultItem.isSelected ? Theme.onAccent : Theme.textPrimary
@@ -856,7 +584,7 @@ Item {
                                     }
                                     const s = d.subtitle || "";
                                     const truncated = s.length > 30 ? s.substring(0, 30) + "…" : s;
-                                    return root.escapeHtml(truncated);
+                                    return FinderLogic.escapeHtml(truncated);
                                 }
                                 textFormat: Text.RichText
                                 color: resultItem.isSelected ? Theme.onAccent : Theme.textMuted

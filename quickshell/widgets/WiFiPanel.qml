@@ -535,11 +535,7 @@ Item {
         }
 
         // ─── Separator ───────────────────────────────────────────────
-        Tui.TuiText {
-            Layout.fillWidth: true
-            text: Theme.boxHorizontal.repeat(40)
-            textColor: Theme.border
-        }
+        Tui.TuiRule { Layout.fillWidth: true; color: Theme.border }
 
         // ─── Active connections ──────────────────────────────────────
         Tui.TuiText {
@@ -601,11 +597,7 @@ Item {
         }
 
         // ─── Separator ───────────────────────────────────────────────
-        Tui.TuiText {
-            Layout.fillWidth: true
-            text: Theme.boxHorizontal.repeat(40)
-            textColor: Theme.border
-        }
+        Tui.TuiRule { Layout.fillWidth: true; color: Theme.border }
 
         // ─── UFW Firewall ────────────────────────────────────────────
         RowLayout {
@@ -684,11 +676,7 @@ Item {
         }
 
         // ─── Separator ───────────────────────────────────────────────
-        Tui.TuiText {
-            Layout.fillWidth: true
-            text: Theme.boxHorizontal.repeat(40)
-            textColor: Theme.border
-        }
+        Tui.TuiRule { Layout.fillWidth: true; color: Theme.border }
 
         // ─── Network header ──────────────────────────────────────────
         Tui.TuiText {

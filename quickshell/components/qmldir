@@ -18,3 +18,5 @@ TuiKeyCombo 1.0 TuiKeyCombo.qml
 TuiInput 1.0 TuiInput.qml
 TuiSlider 1.0 TuiSlider.qml
 TuiToast 1.0 TuiToast.qml
+TuiTreeRow 1.0 TuiTreeRow.qml
+TuiSliderRow 1.0 TuiSliderRow.qml

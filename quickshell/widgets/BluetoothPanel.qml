@@ -328,11 +328,7 @@ Item {
         }
 
         // ─── Separator ───────────────────────────────────────────────
-        Tui.TuiText {
-            Layout.fillWidth: true
-            text: Theme.boxHorizontal.repeat(40)
-            textColor: Theme.border
-        }
+        Tui.TuiRule { Layout.fillWidth: true; color: Theme.border }
 
         // ─── Device header ───────────────────────────────────────────
         Tui.TuiText {

@@ -373,27 +373,15 @@ Item {
         spacing: Theme.itemSpacing
 
         // ─── Current volume display ──────────────────────────────────
-        RowLayout {
+        Tui.TuiSliderRow {
             Layout.fillWidth: true
-            spacing: 6
-
-            Tui.TuiText {
-                text: root.defaultMuted ? "󰖁" : root.defaultVolume > 0.66 ? "󰕾" : root.defaultVolume > 0.33 ? "󰖀" : "󰕿"
-                textColor: root.defaultMuted ? Theme.textMuted : Theme.nord7
-                font.pixelSize: Theme.fontSizeLarge
-            }
-
-            Tui.TuiSlider {
-                Layout.fillWidth: true
-                value: root.defaultVolume
-                filledColor: root.defaultMuted ? Theme.textMuted : Theme.nord7
-                onValueCommitted: v => root.setVolume(Math.round(v * 100))
-            }
-
-            Tui.TuiText {
-                text: Math.round(root.defaultVolume * 100) + "%"
-                textColor: root.defaultMuted ? Theme.textMuted : Theme.textPrimary
-            }
+            icon: root.defaultMuted ? "󰖁" : root.defaultVolume > 0.66 ? "󰕾" : root.defaultVolume > 0.33 ? "󰖀" : "󰕿"
+            iconColor: root.defaultMuted ? Theme.textMuted : Theme.nord7
+            value: root.defaultVolume
+            filledColor: root.defaultMuted ? Theme.textMuted : Theme.nord7
+            valueText: Math.round(root.defaultVolume * 100) + "%"
+            valueColor: root.defaultMuted ? Theme.textMuted : Theme.textPrimary
+            onValueCommitted: v => root.setVolume(Math.round(v * 100))
         }
 
         // ─── Controls row ────────────────────────────────────────────
@@ -426,11 +414,7 @@ Item {
         }
 
         // ─── Separator ───────────────────────────────────────────────
-        Tui.TuiText {
-            Layout.fillWidth: true
-            text: Theme.boxHorizontal.repeat(40)
-            textColor: Theme.border
-        }
+        Tui.TuiRule { Layout.fillWidth: true; color: Theme.border }
 
         // ─── Sink list ───────────────────────────────────────────────
         Tui.TuiText {
@@ -442,63 +426,32 @@ Item {
         Repeater {
             model: root.sinks
 
-            RowLayout {
+            Tui.TuiTreeRow {
                 required property var modelData
                 required property int index
-
                 Layout.fillWidth: true
-                spacing: 6
-
-                // Tree glyph
-                Tui.TuiText {
-                    text: index === root.sinks.length - 1 ? Theme.treeEnd : Theme.treeBranch
-                    textColor: Theme.accentSecondary
-                }
-
-                // Sink name (clickable to switch)
-                Tui.TuiButton {
-                    text: {
-                        const name = modelData.name;
-                        const maxLen = 28;
-                        return name.length > maxLen ? name.substring(0, maxLen - 1) + "…" : name;
-                    }
-                    active: modelData.id === root.defaultSinkId
-                    activeColor: Theme.nord7
-                    onClicked: root.setSink(modelData.id)
-                    Layout.fillWidth: true
-                }
+                index: index
+                count: root.sinks.length
+                label: modelData.name
+                active: modelData.id === root.defaultSinkId
+                activeColor: Theme.nord7
+                onClicked: root.setSink(modelData.id)
             }
         }
 
         // ─── Input separator ─────────────────────────────────────────
-        Tui.TuiText {
-            Layout.fillWidth: true
-            text: Theme.boxHorizontal.repeat(40)
-            textColor: Theme.border
-        }
+        Tui.TuiRule { Layout.fillWidth: true; color: Theme.border }
 
         // ─── Input volume display ────────────────────────────────────
-        RowLayout {
+        Tui.TuiSliderRow {
             Layout.fillWidth: true
-            spacing: 6
-
-            Tui.TuiText {
-                text: root.defaultInputMuted ? "󰍭" : "󰍬"
-                textColor: root.defaultInputMuted ? Theme.textMuted : Theme.nord9
-                font.pixelSize: Theme.fontSizeLarge
-            }
-
-            Tui.TuiSlider {
-                Layout.fillWidth: true
-                value: root.defaultInputVolume
-                filledColor: root.defaultInputMuted ? Theme.textMuted : Theme.nord9
-                onValueCommitted: v => root.setInputVolume(Math.round(v * 100))
-            }
-
-            Tui.TuiText {
-                text: Math.round(root.defaultInputVolume * 100) + "%"
-                textColor: root.defaultInputMuted ? Theme.textMuted : Theme.textPrimary
-            }
+            icon: root.defaultInputMuted ? "󰍭" : "󰍬"
+            iconColor: root.defaultInputMuted ? Theme.textMuted : Theme.nord9
+            value: root.defaultInputVolume
+            filledColor: root.defaultInputMuted ? Theme.textMuted : Theme.nord9
+            valueText: Math.round(root.defaultInputVolume * 100) + "%"
+            valueColor: root.defaultInputMuted ? Theme.textMuted : Theme.textPrimary
+            onValueCommitted: v => root.setInputVolume(Math.round(v * 100))
         }
 
         // ─── Input controls row ──────────────────────────────────────
@@ -541,31 +494,16 @@ Item {
         Repeater {
             model: root.sources
 
-            RowLayout {
+            Tui.TuiTreeRow {
                 required property var modelData
                 required property int index
-
                 Layout.fillWidth: true
-                spacing: 6
-
-                // Tree glyph
-                Tui.TuiText {
-                    text: index === root.sources.length - 1 ? Theme.treeEnd : Theme.treeBranch
-                    textColor: Theme.accentSecondary
-                }
-
-                // Source name (clickable to switch)
-                Tui.TuiButton {
-                    text: {
-                        const name = modelData.name;
-                        const maxLen = 28;
-                        return name.length > maxLen ? name.substring(0, maxLen - 1) + "…" : name;
-                    }
-                    active: modelData.id === root.defaultSourceId
-                    activeColor: Theme.nord9
-                    onClicked: root.setSource(modelData.id)
-                    Layout.fillWidth: true
-                }
+                index: index
+                count: root.sources.length
+                label: modelData.name
+                active: modelData.id === root.defaultSourceId
+                activeColor: Theme.nord9
+                onClicked: root.setSource(modelData.id)
             }
         }
 

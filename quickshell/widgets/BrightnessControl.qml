@@ -211,28 +211,14 @@ Item {
         spacing: Theme.itemSpacing
 
         // ─── Current brightness display ──────────────────────────────
-        RowLayout {
-            id: brightnessRow
+        Tui.TuiSliderRow {
             Layout.fillWidth: true
-            spacing: 6
-
-            Tui.TuiText {
-                text: root.currentPercent > 66 ? "󰃠" : root.currentPercent > 33 ? "󰃟" : "󰃞"
-                textColor: Theme.nord13
-                font.pixelSize: Theme.fontSizeLarge
-            }
-
-            Tui.TuiSlider {
-                Layout.fillWidth: true
-                value: root.currentBrightness
-                filledColor: Theme.nord13
-                onValueCommitted: v => root.setBrightness(Math.round(v * 100))
-            }
-
-            Tui.TuiText {
-                text: root.currentPercent + "%"
-                textColor: Theme.textPrimary
-            }
+            icon: root.currentPercent > 66 ? "󰃠" : root.currentPercent > 33 ? "󰃟" : "󰃞"
+            iconColor: Theme.nord13
+            value: root.currentBrightness
+            filledColor: Theme.nord13
+            valueText: root.currentPercent + "%"
+            onValueCommitted: v => root.setBrightness(Math.round(v * 100))
         }
 
         // ─── Controls row ────────────────────────────────────────────
@@ -268,11 +254,7 @@ Item {
         }
 
         // ─── Separator ───────────────────────────────────────────────
-        Tui.TuiText {
-            Layout.fillWidth: true
-            text: Theme.boxHorizontal.repeat(40)
-            textColor: Theme.border
-        }
+        Tui.TuiRule { Layout.fillWidth: true; color: Theme.border }
 
         // ─── Device list / fallback note ─────────────────────────────
         Tui.TuiText {
@@ -284,33 +266,17 @@ Item {
         Repeater {
             model: root.devices
 
-            RowLayout {
+            Tui.TuiTreeRow {
                 required property var modelData
                 required property int index
-
                 Layout.fillWidth: true
-                spacing: 6
-
-                // Tree glyph
-                Tui.TuiText {
-                    text: index === root.devices.length - 1 ? Theme.treeEnd : Theme.treeBranch
-                    textColor: Theme.accentSecondary
-                }
-
-                // Device name (clickable to switch)
-                Tui.TuiButton {
-                    text: modelData.name
-                    active: modelData.name === root.activeDevice
-                    activeColor: Theme.nord13
-                    onClicked: root.setDevice(modelData.name)
-                    Layout.fillWidth: true
-                }
-
-                // Device brightness
-                Tui.TuiText {
-                    text: Math.round(modelData.brightness * 100) + "%"
-                    textColor: Theme.textMuted
-                }
+                index: index
+                count: root.devices.length
+                label: modelData.name
+                active: modelData.name === root.activeDevice
+                activeColor: Theme.nord13
+                trailingText: Math.round(modelData.brightness * 100) + "%"
+                onClicked: root.setDevice(modelData.name)
             }
         }
 
@@ -338,11 +304,7 @@ Item {
         }
 
         // ─── Eye protection ──────────────────────────────────────────
-        Tui.TuiText {
-            Layout.fillWidth: true
-            text: Theme.boxHorizontal.repeat(40)
-            textColor: Theme.border
-        }
+        Tui.TuiRule { Layout.fillWidth: true; color: Theme.border }
 
         RowLayout {
             Layout.fillWidth: true
