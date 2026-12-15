@@ -16,6 +16,8 @@ import qs.components as Tui
 //     rule, so the shortcut group reads as one unit
 Item {
     id: root
+    implicitWidth: hintRow.implicitWidth
+    implicitHeight: hintRow.implicitHeight
 
     // ─── Idle: primary SUPER+ group (curated from hyprland.lua) ─────
     readonly property var superGroup: [

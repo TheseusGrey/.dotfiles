@@ -49,6 +49,11 @@ Singleton {
     // Decoupled from themeSyncedToWallpaper; applies to image theming.
     property string themeScheme: "scheme-expressive"
 
+    // Pinned context buttons shown in the top-right status cluster.
+    // Order matters (supports drag/drop reorder in StatusButtons).
+    property var pinnedContexts: ["volume", "wifi", "notifications", "menu"]
+    property bool pinnedContextsLoaded: false
+
     // ─── Theme result toasts ─────────────────────────────────────────
     // Consumed by ToastOverlay. `error` selects the toast's border colour.
     signal toastRequested(string title, string body, bool error)
@@ -65,6 +70,43 @@ Singleton {
         getProc.running = true;
         schemeProc.command = [root.qsh, "settings", "get", "theme.scheme"];
         schemeProc.running = true;
+        pinnedProc.command = [root.qsh, "settings", "get", "panel.pinnedContexts"];
+        pinnedProc.running = true;
+    }
+
+    function savePinnedContexts() {
+        const value = JSON.stringify(root.pinnedContexts || []);
+        setPinnedProc.command = [root.qsh, "settings", "set", "panel.pinnedContexts", value];
+        setPinnedProc.running = true;
+    }
+
+    function isPinned(context: string): bool {
+        return (root.pinnedContexts || []).indexOf(context) !== -1;
+    }
+
+    function togglePinned(context: string) {
+        if (!context) return;
+        const list = (root.pinnedContexts || []).slice();
+        const idx = list.indexOf(context);
+        if (idx === -1) list.push(context);
+        else list.splice(idx, 1);
+        // Never allow an empty bar; keep menu available.
+        if (list.length === 0) list.push("menu");
+        root.pinnedContexts = list;
+        savePinnedContexts();
+    }
+
+    function movePinned(context: string, toIndex: int) {
+        const list = (root.pinnedContexts || []).slice();
+        const from = list.indexOf(context);
+        if (from === -1) return;
+        let dest = Math.max(0, Math.min(toIndex, list.length - 1));
+        if (from === dest) return;
+        list.splice(from, 1);
+        if (dest > list.length) dest = list.length;
+        list.splice(dest, 0, context);
+        root.pinnedContexts = list;
+        savePinnedContexts();
     }
 
     // Set the sync pref and persist it for future sessions.
@@ -102,6 +144,43 @@ Singleton {
 
     Process {
         id: setProc
+        running: false
+    }
+
+    Process {
+        id: pinnedProc
+        running: false
+        stdout: SplitParser {
+            onRead: data => {
+                const v = (data || "").trim();
+                if (!v) return;
+                try {
+                    const parsed = JSON.parse(v);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        const allowed = ["volume", "brightness", "wifi", "bluetooth", "power", "notifications", "keybinds", "menu", "theme"];
+                        const cleaned = [];
+                        for (let i = 0; i < parsed.length; i++) {
+                            const item = String(parsed[i]);
+                            if (allowed.indexOf(item) !== -1 && cleaned.indexOf(item) === -1)
+                                cleaned.push(item);
+                        }
+                        if (cleaned.length > 0)
+                            root.pinnedContexts = cleaned;
+                    }
+                } catch (e) {
+                    // Ignore malformed persisted value and keep defaults.
+                }
+                root.pinnedContextsLoaded = true;
+            }
+        }
+        onRunningChanged: {
+            if (!running && !root.pinnedContextsLoaded)
+                root.pinnedContextsLoaded = true;
+        }
+    }
+
+    Process {
+        id: setPinnedProc
         running: false
     }
 
