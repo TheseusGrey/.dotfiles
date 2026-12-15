@@ -31,6 +31,7 @@ type Paths struct {
 	ChromeMatugen   string
 	ChromeContent   string
 	HyprColors      string
+	FzfColors       string
 	BootstrapConfig string
 }
 
@@ -82,6 +83,7 @@ func DefaultPaths() Paths {
 		ChromeMatugen:   filepath.Join(repo, "chrome", "matugen-chrome.css"),
 		ChromeContent:   filepath.Join(repo, "chrome", "matugen-content.css"),
 		HyprColors:      filepath.Join(repo, "hypr", "themes", "matugen_colors.lua"),
+		FzfColors:       filepath.Join(repo, "zsh", "matugen-fzf.sh"),
 		BootstrapConfig: filepath.Join(repo, "matugen", "bootstrap.toml"),
 	}
 }

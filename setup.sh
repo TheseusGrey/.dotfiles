@@ -25,6 +25,7 @@ ensure_generated() {
     chrome/matugen-chrome.css
     chrome/matugen-content.css
     kitty/matugen.conf
+    zsh/matugen-fzf.sh
   )
   for f in "${files[@]}"; do
     mkdir -p "$(dirname "$DOTFILES/$f")"

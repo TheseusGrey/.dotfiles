@@ -17,3 +17,4 @@ env.nix
 /chrome/matugen-chrome.css
 /chrome/matugen-content.css
 /kitty/matugen.conf
+/zsh/matugen-fzf.sh

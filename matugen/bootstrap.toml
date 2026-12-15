@@ -24,3 +24,7 @@ output_path = '~/.dotfiles/chrome/matugen-content.css'
 [templates.kitty]
 input_path = '~/.config/matugen/templates-raw/kitty.conf'
 output_path = '~/.dotfiles/kitty/matugen.conf'
+
+[templates.fzf]
+input_path = '~/.config/matugen/templates-raw/fzf-colors.sh'
+output_path = '~/.dotfiles/zsh/matugen-fzf.sh'

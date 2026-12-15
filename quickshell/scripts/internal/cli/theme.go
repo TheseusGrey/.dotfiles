@@ -185,7 +185,8 @@ func (a *App) bootstrapCmd(args []string) error {
 
 	needsTheme := !common.HasGeneratedMarker(a.Paths.ColorsQML) ||
 		common.IsEmptyFile(a.Paths.KittyMatugen) || common.IsEmptyFile(a.Paths.ChromeMatugen) ||
-		common.IsEmptyFile(a.Paths.ChromeContent) || common.IsEmptyFile(a.Paths.HyprColors)
+		common.IsEmptyFile(a.Paths.ChromeContent) || common.IsEmptyFile(a.Paths.HyprColors) ||
+		common.IsEmptyFile(a.Paths.FzfColors)
 
 	if needsTheme {
 		preset := filepath.Join(a.Paths.MatugenPresets, "default.json")

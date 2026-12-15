@@ -55,6 +55,10 @@ output_path = '~/.dotfiles/chrome/matugen-content.css'
 input_path = '~/.config/matugen/templates/kitty.conf'
 output_path = '~/.dotfiles/kitty/matugen.conf'
 
+[templates.fzf]
+input_path = '~/.config/matugen/templates/fzf-colors.sh'
+output_path = '~/.dotfiles/zsh/matugen-fzf.sh'
+
 [templates.obsidian-lore]
 input_path = '~/.config/matugen/templates/obsidian.css'
 output_path = '~/Documents/LoreStore/.obsidian/snippets/matugen.css'
