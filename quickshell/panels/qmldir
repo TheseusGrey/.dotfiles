@@ -11,3 +11,4 @@ ToastOverlay 1.0 ToastOverlay.qml
 LockScreen 1.0 LockScreen.qml
 FinderPopup 1.0 FinderPopup.qml
 DatePopup 1.0 DatePopup.qml
+ScreenFrame 1.0 ScreenFrame.qml
