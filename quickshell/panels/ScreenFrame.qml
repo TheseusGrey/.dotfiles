@@ -13,9 +13,9 @@ QtObject {
     // Commit side rails first, then the bars. Same-layer layer-shell surfaces
     // stack in commit order, so top/bottom paint over the rail ends instead of
     // leaving gaps at the corners. The bars still reserve their full edges.
+    property var _bottom: Panels.BottomBorder { screen: root.targetScreen }
     property var _left: Panels.LeftPanel { screen: root.targetScreen }
     property var _right: Panels.RightPanel { screen: root.targetScreen }
-    property var _bottom: Panels.BottomBorder { screen: root.targetScreen }
     property var _top: Panels.TopPanel { screen: root.targetScreen }
     property var _island: Panels.DynamicIsland { screen: root.targetScreen }
     property var _finder: Panels.FinderPopup { screen: root.targetScreen }
