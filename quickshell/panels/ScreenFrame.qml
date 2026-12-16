@@ -10,14 +10,14 @@ QtObject {
     required property var modelData
     readonly property var targetScreen: modelData
 
-    // Preserve original creation order (affects exclusive-zone layout).
-    // Top is created before side rails so it spans full width; bottom is
-    // created after side rails so it sits between them.
-    property var _top: Panels.TopPanel { screen: root.targetScreen }
+    // Commit side rails first, then the bars. Same-layer layer-shell surfaces
+    // stack in commit order, so top/bottom paint over the rail ends instead of
+    // leaving gaps at the corners. The bars still reserve their full edges.
     property var _left: Panels.LeftPanel { screen: root.targetScreen }
     property var _right: Panels.RightPanel { screen: root.targetScreen }
-    property var _island: Panels.DynamicIsland { screen: root.targetScreen }
     property var _bottom: Panels.BottomBorder { screen: root.targetScreen }
+    property var _top: Panels.TopPanel { screen: root.targetScreen }
+    property var _island: Panels.DynamicIsland { screen: root.targetScreen }
     property var _finder: Panels.FinderPopup { screen: root.targetScreen }
     property var _date: Panels.DatePopup { screen: root.targetScreen }
     property var _notifications: Panels.NotificationPopup { screen: root.targetScreen }
