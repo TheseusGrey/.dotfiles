@@ -14,7 +14,9 @@ PanelWindow {
     anchors.top: true
     anchors.right: true
     anchors.bottom: true
-    anchors.topMargin: Theme.topPanelHeight
+
+    // ShellPanel-style margin (PanelWindow uses margins.*, not anchors.*Margin).
+    margins.top: Theme.topPanelHeight
 
     implicitWidth: Theme.rightPanelCollapsed
     exclusiveZone: Theme.rightPanelCollapsed
