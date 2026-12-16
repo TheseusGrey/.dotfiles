@@ -17,6 +17,7 @@ PanelWindow {
     anchors.top: true
     anchors.left: true
     anchors.bottom: true
+    anchors.topMargin: Theme.topPanelHeight
 
     implicitWidth: PanelState.leftExpanded ? Theme.leftPanelExpanded : Theme.leftPanelCollapsed
     exclusiveZone: PanelState.leftExpanded ? Theme.leftPanelExpanded : Theme.leftPanelCollapsed

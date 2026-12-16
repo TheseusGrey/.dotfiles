@@ -14,6 +14,7 @@ PanelWindow {
     anchors.top: true
     anchors.right: true
     anchors.bottom: true
+    anchors.topMargin: Theme.topPanelHeight
 
     implicitWidth: Theme.rightPanelCollapsed
     exclusiveZone: Theme.rightPanelCollapsed
