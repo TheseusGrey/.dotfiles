@@ -14,7 +14,7 @@ Singleton {
     property string activePanel: ""
 
     // What content the dynamic island / right context panel should show.
-    // Values: "volume", "brightness", "wifi", "bluetooth", "power", "notifications", "keybinds", "menu", "theme", ""
+    // Values: "volume", "brightness", "wifi", "bluetooth", "power", "notifications", "keybinds", "menu", "theme", "defaults", ""
     property string rightPanelContext: ""
 
     // Last expanded context, used by toggleRight() so the panel reopens where
@@ -157,7 +157,7 @@ Singleton {
                 try {
                     const parsed = JSON.parse(v);
                     if (Array.isArray(parsed) && parsed.length > 0) {
-                        const allowed = ["volume", "brightness", "wifi", "bluetooth", "power", "notifications", "keybinds", "menu", "theme"];
+                        const allowed = ["volume", "brightness", "wifi", "bluetooth", "power", "notifications", "keybinds", "menu", "theme", "defaults"];
                         const cleaned = [];
                         for (let i = 0; i < parsed.length; i++) {
                             const item = String(parsed[i]);

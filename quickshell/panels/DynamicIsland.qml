@@ -30,6 +30,7 @@ PanelWindow {
         switch (PanelState.rightPanelContext) {
             case "theme":         return 760;
             case "keybinds":      return 640;
+            case "defaults":      return 620;
             case "notifications": return 520;
             case "wifi":          return 500;
             case "bluetooth":     return 500;
@@ -61,6 +62,7 @@ PanelWindow {
             case "notifications": return 420;
             case "keybinds":      return 520;
             case "theme":         return 700;
+            case "defaults":      return 420;
             default:              return 320;
         }
     }
@@ -120,11 +122,19 @@ PanelWindow {
         const key = PanelKeys.eventKey(event);
         if (key === "") return false;
 
+        const widget = root.activeWidget();
+        // When defaults panel is in custom-input mode, don't steal keys from the text field.
+        // Keep Esc/section switching as panel globals; let Backspace/Enter/type go to the input.
+        if (PanelState.rightPanelContext === "defaults" && widget && widget.pickerOpen && widget.customMode) {
+            const g = PanelKeys.globalFor(key);
+            const allowGlobal = g && (g.action === "close" || g.action === "nextSection" || g.action === "prevSection");
+            if (!allowGlobal) return false;
+        }
+
         // Destructive power actions are one keystroke away. Swallow auto-repeat
         // for the power context so holding a key can never arm-and-confirm.
         if (event.isAutoRepeat && PanelState.rightPanelContext === "power") return true;
 
-        const widget = root.activeWidget();
         // In the power menu, esc cancels an armed action before closing.
         if (PanelState.rightPanelContext === "power" && key === "esc"
                 && widget && widget.confirmIndex >= 0) {
@@ -395,6 +405,7 @@ PanelWindow {
                                     case "keybinds":      return keybindsComponent;
                                     case "menu":          return menuComponent;
                                     case "theme":         return themeComponent;
+                                    case "defaults":      return defaultsComponent;
                                     default:              return null;
                                 }
                             }
@@ -436,4 +447,5 @@ PanelWindow {
     Component { id: keybindsComponent;      Widgets.KeybindSheet { anchors.fill: parent } }
     Component { id: menuComponent;          Widgets.ContextMenu { anchors.fill: parent } }
     Component { id: themeComponent;         Widgets.ThemePanel { anchors.fill: parent } }
+    Component { id: defaultsComponent;      Widgets.DefaultAppsPanel { anchors.fill: parent } }
 }

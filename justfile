@@ -115,6 +115,6 @@ aa-denials minutes="30":
 # ─── System defaults (cannot be stowed) ───────────────────────────────
 # Apply system-level defaults. Run after `just link`.
 system-setup:
-  # Make yazi the default file manager (inode/directory). Dolphin remains installed as fallback.
-  xdg-mime default yazi.desktop inode/directory
-  xdg-mime default yazi.desktop application/x-directory
+  # Apply default apps (browser/terminal/file manager/editor) from qsh settings.
+  # Falls back to built-in defaults when no settings exist.
+  if [ -x "{{home_dir}}/.local/bin/qsh" ]; then {{home_dir}}/.local/bin/qsh apps apply; fi

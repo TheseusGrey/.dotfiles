@@ -81,6 +81,8 @@ RowLayout {
                 return { text: "󰌌", icon: true, activeColor: Theme.info };
             case "theme":
                 return { text: "󰏘", icon: true, activeColor: Theme.info };
+            case "defaults":
+                return { text: "󰣆", icon: true, activeColor: Theme.accentSecondary };
             case "menu":
                 return { text: "☰", icon: true, activeColor: Theme.accentSecondary };
             default:

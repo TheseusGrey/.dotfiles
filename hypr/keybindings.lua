@@ -3,14 +3,13 @@
 
 local mainMod = "SUPER"
 
--- Assign apps
-local term = "kitty"
-local editor = "nvim"
--- Default file manager: yazi in a floating kitty window (class/title yazi-float).
--- Dolphin remains installed as a fallback file manager.
-local file = os.getenv("HOME") .. "/.dotfiles/bin/yazi-float"
-local browser = "zen"
+-- Assign apps (single source of truth: `qsh apps ...` / quickshell settings).
 local qsh = os.getenv("HOME") .. "/.local/bin/qsh"
+local term = qsh .. " apps launch terminal"
+local editor = qsh .. " apps launch editor"
+-- Default file manager (floating yazi via qsh when configured to yazi).
+local file = qsh .. " apps launch fileManager"
+local browser = qsh .. " apps launch browser"
 
 -- Window/Session actions
 hl.bind(mainMod .. " + W", hl.dsp.window.close(), { description = "Close Window" })

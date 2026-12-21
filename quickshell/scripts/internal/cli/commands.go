@@ -38,7 +38,7 @@ func (a *App) finderCmd(args []string) error {
 func (a *App) panelCmd(args []string) error {
 	valid := []string{
 		"volume", "brightness", "wifi", "bluetooth",
-		"power", "notifications", "keybinds", "menu", "theme",
+		"power", "notifications", "keybinds", "menu", "theme", "defaults",
 	}
 	dispatch := map[string]string{
 		"volume":        "toggleVolume",
@@ -50,6 +50,7 @@ func (a *App) panelCmd(args []string) error {
 		"keybinds":      "toggleKeybinds",
 		"menu":          "toggleMenu",
 		"theme":         "toggleTheme",
+		"defaults":      "toggleDefaults",
 	}
 
 	if len(args) == 0 {

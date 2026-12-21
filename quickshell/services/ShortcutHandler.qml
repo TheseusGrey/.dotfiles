@@ -68,6 +68,10 @@ Singleton {
             PanelState.openRight("theme");
         }
 
+        function toggleDefaults(): void {
+            PanelState.openRight("defaults");
+        }
+
         function closeAll(): void {
             PanelState.closeAll();
         }

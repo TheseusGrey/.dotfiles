@@ -35,6 +35,7 @@ Singleton {
         { key: "n", label: "notifications", context: "notifications", glyph: "󰂚" },
         { key: "?", label: "keybinds",      context: "keybinds",      glyph: "󰌌" },
         { key: "t", label: "theme",         context: "theme",         glyph: "󰏘" },
+        { key: "a", label: "defaults",      context: "defaults",      glyph: "󰣆" },
         { key: "p", label: "power",         context: "power",         glyph: "󰐥" }
     ]
 
@@ -130,6 +131,16 @@ Singleton {
             { key: "o",     label: "logout",   action: "logout" },
             { key: "r",     label: "reboot",   action: "reboot" },
             { key: "s",     label: "shutdown", action: "shutdown" }
+        ],
+
+        "defaults": [
+            { key: "j",     label: "down",   action: "next" },
+            { key: "k",     label: "up",     action: "prev" },
+            { key: "down",  label: "down",   action: "next", hint: false },
+            { key: "up",    label: "up",     action: "prev", hint: false },
+            { key: "enter", label: "set",    action: "activate" },
+            { key: "m",     label: "mode",   action: "mode" },
+            { key: "r",     label: "reset",  action: "reset" }
         ]
     })
 

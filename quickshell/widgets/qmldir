@@ -21,3 +21,4 @@ ContextMenu 1.0 ContextMenu.qml
 FooterHints 1.0 FooterHints.qml
 WallpaperThumb 1.0 WallpaperThumb.qml
 ThemePanel 1.0 ThemePanel.qml
+DefaultAppsPanel 1.0 DefaultAppsPanel.qml

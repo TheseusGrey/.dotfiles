@@ -83,6 +83,10 @@ func (a *App) Run(args []string) int {
 		err = a.syncCmd(rest)
 	case "scheme":
 		err = a.schemeCmd(rest)
+	case "apps":
+		err = a.appsCmd(rest)
+	case "desktop":
+		err = a.desktopCmd(rest)
 	case "bootstrap":
 		err = a.bootstrapCmd(rest)
 	case "call":
@@ -223,6 +227,20 @@ Usage:
   qsh themes                              list available theme presets
   qsh theme <preset|json-file>            apply a fixed theme preset
   qsh bootstrap                           generate a default theme (setup only)
+  qsh apps list                           list default app slots and current values
+  qsh apps get <slot>                     print default app for a slot
+  qsh apps set <slot> <value>             set default app (desktop id, command, or URL)
+  qsh apps launch <slot> [args...]        launch a default app slot
+  qsh apps apply                          re-apply XDG defaults from saved settings
+  qsh desktop add <id> [tool-args] [flags] generate a desktop entry for a CLI tool
+          [--name s] [--comment s] [--icon s] (always uses the default terminal)
+          [--categories a,b] [--mime t] [--keywords a,b] [--try-exec s]
+          [--class s|--no-class] [--title s] [--field-code CODE]
+  qsh desktop list                        list generated entries
+  qsh desktop show <id>                   print the generated desktop file
+  qsh desktop regen <id>                  rewrite entry from saved spec (new terminal)
+  qsh desktop track <id>                  copy generated entry into repo applications/
+  qsh desktop remove <id>                 remove entry + saved spec
   qsh settings get <key>                  print a persisted setting
   qsh settings set <key> <value>          persist a setting (shareable file)
   qsh settings unset <key>                remove a persisted setting
@@ -237,5 +255,9 @@ Examples:
   qsh call tui.shell toggleWifi
   qsh wallpaper spellforce-mage-art
   qsh theme nordic
+  qsh apps set browser librewolf.desktop
+  qsh apps launch terminal
+  qsh desktop add btop --name btop --comment "Resource monitor" --icon btop
+  qsh desktop track btop
 `)
 }
