@@ -17,6 +17,12 @@ local function restore_conceal(_, wins)
   end
 end
 
+local ai_filetypes = { "codecompanion", "avante" }
+
+local function should_preview(ft)
+  return vim.list_contains(ai_filetypes, ft) or (ft == "markdown" and vim.g.markview_markdown == true)
+end
+
 ---Markdown preview is opt-in via <leader>tm. AI chat buffers get it by default.
 function M.setup_markview()
   vim.g.markview_markdown = false
@@ -26,19 +32,28 @@ function M.setup_markview()
       filetypes = { "codecompanion", "avante" },
       ignore_buftypes = { "nofile" },
       condition = function(buf)
-        local ft = vim.bo[buf].filetype
-        if vim.list_contains({ "codecompanion", "avante" }, ft) then
-          return true
-        elseif ft == "markdown" then
-          return vim.g.markview_markdown == true
-        end
-        return false
+        return should_preview(vim.bo[buf].filetype)
       end,
       callbacks = {
         on_detach = restore_conceal,
         on_disable = restore_conceal,
       },
     },
+  })
+
+  -- Chat buffers often get their filetype after the buffer was created, which
+  -- is too late for markview's own BufEnter hook.
+  vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("dotfiles_markview", { clear = true }),
+    callback = function(ev)
+      if not should_preview(ev.match) then
+        return
+      end
+      local markview = require("markview")
+      if not require("markview.state").buf_attached(ev.buf) then
+        markview.actions.attach(ev.buf)
+      end
+    end,
   })
 end
 

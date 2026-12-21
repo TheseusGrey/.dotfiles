@@ -45,15 +45,4 @@ function M.gh(x)
   return "https://github.com/" .. x
 end
 
---- Generates a UUID-like string, useful for semi unique keys
----@return string
-function M.generate_uuid()
-  local template = "xxxx-xxxx-xxxx-xxxx"
-  math.randomseed(os.time() + os.clock() * 1000000)
-
-  return string.gsub(template, "x", function()
-    return string.format("%x", math.random(0, 15))
-  end)
-end
-
 return M
