@@ -1,6 +1,6 @@
-local gh = require("util.helpers").gh
 local helpers = require("util.helpers")
-local is_git_repo = require("util.helpers").is_git_repo
+local gh = helpers.gh
+local is_git_repo = helpers.is_git_repo
 
 require("config.options")
 require("config.terminal")
@@ -42,7 +42,18 @@ vim.pack.add({
   { src = gh("obsidian-nvim/obsidian.nvim"), version = vim.version.range("*") },
   { src = gh("oflisback/obsidian-bridge.nvim") },
   { src = gh("MunsMan/kitty-navigator.nvim") },
+  { src = gh("OXY2DEV/markview.nvim") },
 })
+
+-- Use a local checkout of present.nvim when available.
+local present_path = vim.fn.expand("~/Projects/present.nvim")
+if vim.fn.isdirectory(present_path) == 1 then
+  vim.opt.runtimepath:prepend(present_path)
+else
+  vim.pack.add({
+    { src = gh("TheseusGrey/present.nvim") },
+  })
+end
 
 if is_git_repo() then
   vim.pack.add({
@@ -59,86 +70,4 @@ require("plugins.debug")
 require("config.keymaps")
 require("config.autocmds")
 
-if helpers.is_obsidian_vault() then
-  local map = vim.keymap.set
-  local ui = require("util.ui")
-
-  local keymaps = require("util.keymaps")
-
-  local cwd = vim.fn.getcwd()
-  local name = vim.fn.fnamemodify(cwd, ":t")
-
-  require("obsidian").setup({
-    legacy_commands = false,
-    workspaces = {
-      { name = name, path = cwd },
-      {
-        name = "personal",
-        path = "~/Projects/LoreStore", -- Ensure this points exactly to your vault
-      },
-    },
-
-    daily_notes = {
-      enabled = false,
-    },
-
-    link = {
-      auto_update = true,
-    },
-
-    footer = {
-      enabled = true,
-      format = "{{properties}} properties  {{words}} words  {{chars}} chars",
-      hl_group = "Comment",
-      separator = string.rep("─", ui.screen().width),
-    },
-
-    new_notes_location = "current_dir",
-    templates = {
-      folder = "_templates",
-    },
-
-    frontmatter = {
-      enabled = true,
-      sort = { "id", "aliases", "tags" },
-      func = function(note)
-        if note.title then
-          note:add_alias(note.title)
-        end
-
-        local out = { id = note.id, aliases = note.aliases, tags = note.tags }
-
-        -- `note.metadata` contains any manually added fields in the frontmatter.
-        -- So here we just make sure those fields are kept in the frontmatter.
-        if note.metadata ~= nil and not vim.tbl_isempty(note.metadata) then
-          for k, v in pairs(note.metadata) do
-            out[k] = v
-          end
-        end
-
-        return out
-      end,
-    },
-
-    picker = {
-      name = "snacks.picker",
-    },
-  })
-
-  require("obsidian-bridge").setup()
-
-  local wk = require("which-key")
-
-  wk.add({
-    { "<leader>o", group = "+obsidian", desc = "" },
-  })
-
-  map("n", keymaps.obsidian("t"), "<CMD>Obsidian template<CR>", { desc = "Obsidian: insert Template" })
-  map(
-    "n",
-    keymaps.obsidian("T"),
-    "<CMD>Obsidian new_note_from_template<CR>",
-    { desc = "Obsidian: new note from Template" }
-  )
-  map("n", keymaps.obsidian("s"), "<CMD>Obsidian tags<CR>", { desc = "Obsidian: Search tags" })
-end
+require("config.markdown").setup()
