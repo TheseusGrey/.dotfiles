@@ -62,14 +62,6 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
-vim.api.nvim_create_autocmd("TermOpen", {
-  group = augroup("terminal_insert"),
-  pattern = "term://*",
-  callback = function()
-    vim.cmd.startinsert()
-  end,
-})
-
 -- Refresh Lualine for macro status
 vim.api.nvim_create_autocmd({ "RecordingEnter", "RecordingLeave" }, {
   callback = function()

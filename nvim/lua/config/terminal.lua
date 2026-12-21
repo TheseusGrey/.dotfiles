@@ -44,6 +44,7 @@ vim.api.nvim_create_user_command("ToggleTerm", function()
       vim.cmd.term()
     end
     vim.api.nvim_set_option_value("buflisted", false, { buf = state.buf })
+    vim.cmd.startinsert()
   else
     vim.api.nvim_win_hide(state.win)
   end
