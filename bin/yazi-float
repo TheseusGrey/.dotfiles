@@ -1,7 +1,55 @@
 #!/usr/bin/env bash
-# Launch yazi in a centered floating kitty window (~40% of focused monitor).
-# Used by keybind, desktop entry, and portal filechooser wrapper.
+# Launch yazi in a centered floating terminal window (~40% of focused monitor).
+# Used by desktop entry and portal filechooser wrapper.
+# Terminal defaults to configured default (qsh apps terminal), falling back to kitty.
 set -euo pipefail
+
+QSH="$HOME/.local/bin/qsh"
+
+term_cmd="kitty"
+if [ -x "$QSH" ]; then
+  term_cmd="$("$QSH" apps get terminal 2>/dev/null || true)"
+  [ -n "$term_cmd" ] || term_cmd="kitty"
+fi
+
+# Resolve to executable name (best-effort).
+term_exec="kitty"
+term_args=()
+if [[ "$term_cmd" == *.desktop && "$term_cmd" != */* ]]; then
+  desktop_file=""
+  for d in "$HOME/.local/share/applications" "/usr/local/share/applications" "/usr/share/applications"; do
+    if [ -f "$d/$term_cmd" ]; then desktop_file="$d/$term_cmd"; break; fi
+  done
+  if [ -n "$desktop_file" ]; then
+    exec_line="$(grep -m1 '^Exec=' "$desktop_file" | sed 's/^Exec=//' | sed 's/ %[fFuUdDnNickvm]//g')"
+    read -r -a parts <<< "$exec_line"
+    term_exec="${parts[0]:-kitty}"
+    term_args=("${parts[@]:1}")
+  else
+    term_exec="${term_cmd%.desktop}"
+  fi
+else
+  read -r -a parts <<< "$term_cmd"
+  term_exec="${parts[0]:-kitty}"
+  term_args=("${parts[@]:1}")
+fi
+
+# Fall back if the configured terminal isn't installed.
+if ! command -v "$term_exec" >/dev/null 2>&1; then
+  if command -v kitty >/dev/null 2>&1; then
+    term_exec="kitty"
+    term_args=()
+  elif command -v foot >/dev/null 2>&1; then
+    term_exec="foot"
+    term_args=()
+  elif command -v alacritty >/dev/null 2>&1; then
+    term_exec="alacritty"
+    term_args=()
+  else
+    term_exec="xterm"
+    term_args=()
+  fi
+fi
 
 # Resolve focused monitor logical size (fallback 3440x1440).
 W=3440
@@ -31,14 +79,34 @@ HH=$(( H * 40 / 100 ))
 (( WW < 900 )) && WW=900
 (( HH < 600 )) && HH=600
 
-# Launch kitty. Hyprland windowrules also match class/title yazi-float.
-kitty --class yazi-float --title yazi-float \
-  -o remember_window_size=no \
-  -o initial_window_width="${WW}" \
-  -o initial_window_height="${HH}" \
-  -o confirm_os_window_close=0 \
-  -e yazi "$@" &
-pid=$!
+# Launch floating terminal with yazi. Window rules match class/title yazi-float.
+# The kitty-specific options are only used for kitty; others degrade to a plain -e launch.
+case "$(basename "$term_exec")" in
+  kitty)
+    "$term_exec" "${term_args[@]}" --class yazi-float --title yazi-float \
+      -o remember_window_size=no \
+      -o initial_window_width="${WW}" \
+      -o initial_window_height="${HH}" \
+      -o confirm_os_window_close=0 \
+      -e yazi "$@" &
+    pid=$!
+    ;;
+  foot|footclient)
+    # Foot uses char cell sizing; skip explicit size and let the Hyprland resize below handle it.
+    "$term_exec" "${term_args[@]}" --app-id yazi-float --title yazi-float \
+      -e yazi "$@" &
+    pid=$!
+    ;;
+  alacritty)
+    "$term_exec" "${term_args[@]}" --class yazi-float --title yazi-float \
+      -e yazi "$@" &
+    pid=$!
+    ;;
+  *)
+    "$term_exec" "${term_args[@]}" -e yazi "$@" &
+    pid=$!
+    ;;
+esac
 
 # Best-effort: enforce float + 40% size + center (covers cases where windowrules miss).
 if command -v hyprctl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
