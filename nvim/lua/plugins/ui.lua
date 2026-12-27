@@ -13,20 +13,19 @@ local snippet_picker = {
   finder = function(_, ctx)
     local snippets = {}
     for _, snip in ipairs(require("luasnip").get_snippets().all) do
-      snip.ft = ""
-      table.insert(snippets, snip)
+      table.insert(snippets, { snip = snip, ft = "" })
     end
     for _, snip in ipairs(require("luasnip").get_snippets(vim.bo.ft)) do
-      snip.ft = vim.bo.ft
-      table.insert(snippets, snip)
+      table.insert(snippets, { snip = snip, ft = vim.bo.ft })
     end
     local align_1 = 0
-    for _, snip in pairs(snippets) do
-      align_1 = math.max(align_1, #snip.name)
+    for _, entry in pairs(snippets) do
+      align_1 = math.max(align_1, #entry.snip.name)
     end
     ctx.picker.align_1 = align_1
     local items = {}
-    for _, snip in pairs(snippets) do
+    for _, entry in pairs(snippets) do
+      local snip, ft = entry.snip, entry.ft
       local docstring = snip:get_docstring()
       if type(docstring) == "table" then
         docstring = table.concat(docstring)
@@ -39,9 +38,9 @@ local snippet_picker = {
         name = name,
         description = description,
         trigger = snip.trigger,
-        ft = snip.ft,
+        ft = ft,
         preview = {
-          ft = snip.ft,
+          ft = ft,
           text = docstring,
         },
       })
@@ -189,6 +188,11 @@ require("lualine").setup({
     lualine_z = { "location" },
   },
 })
+
+-- bufferline.nvim 4.9.1 still uses vim.F.if_nil; alias it to its replacement.
+if vim.nonnil then
+  vim.F.if_nil = vim.nonnil
+end
 
 require("bufferline").setup({
   options = {

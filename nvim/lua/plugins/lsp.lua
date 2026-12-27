@@ -80,34 +80,27 @@ local servers = {
     filetypes = { "markdown", "text", "typst" },
   },
   qmlls = {
-    settings = {
-      qmlls = {
-        cmd_env = {
-          QML2_IMPORT_PATH = "/usr/lib/qt6/qml",
-          QML_IMPORT_PATH = "/usr/lib/qt6/qml",
-        },
-        qml = {
-          importPaths = {
-            "/usr/lib/qt6/qml",
-            "/usr/lib/x86_64-linux-gnu/qt6/qml",
-            vim.fn.expand("~/.dotfiles/quickshell"),
-          },
-        },
-      },
+    -- Use the system qmlls6 (qt6-declarative). Mason's qmlls can be a broken
+    -- binary on this system (missing libodbc.so.2), which causes exit code 127.
+    cmd = { "qmlls6", "-E" },
+    cmd_env = {
+      QML_IMPORT_PATH = table.concat({
+        "/usr/lib/qt6/qml",
+        vim.fn.expand("~/.dotfiles/quickshell"),
+      }, ":"),
+      QML2_IMPORT_PATH = "/usr/lib/qt6/qml",
     },
   },
 }
 
 local capabilities = require("blink.cmp").get_lsp_capabilities(vim.lsp.protocol.make_client_capabilities())
 
--- Apply shared capabilities + per-server overrides
+-- Apply shared completion capabilities to every server, including auto-enabled ones.
+vim.lsp.config("*", { capabilities = capabilities })
+
+-- Per-server overrides
 for server, opts in pairs(servers) do
-  vim.lsp.config(
-    server,
-    vim.tbl_deep_extend("force", {
-      capabilities = vim.deepcopy(capabilities),
-    }, opts)
-  )
+  vim.lsp.config(server, opts)
 end
 
 local have_mason, mlsp = pcall(require, "mason-lspconfig")

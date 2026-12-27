@@ -1,6 +1,4 @@
 --- AST analysis and LSP-based auto-tagging
-local shared = require("util.snippet-creator.state")
-
 local M = {}
 
 --- Parse union/enum type choices from LSP hover markdown
@@ -62,7 +60,7 @@ function M.query_lsp_type(source_buf, row, col, callback)
 
   local responded = false
   for _, client in ipairs(clients) do
-    if client.supports_method("textDocument/hover") then
+    if client:supports_method("textDocument/hover", source_buf) then
       client:request("textDocument/hover", params, function(err, result)
         if responded then
           return

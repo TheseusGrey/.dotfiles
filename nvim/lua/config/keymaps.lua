@@ -99,14 +99,12 @@ map("n", keymaps.go("w"), Snacks.gitbrowse.open, { desc = "Git Webbrowse" })
 
 map("n", keymaps.plugin("u"), vim.pack.update, { desc = "check for Updates" })
 map("n", keymaps.plugin("d"), function()
-  local inactive_plugins = vim
-    .iter(vim.pack.get())
-    :filter(function(p)
-      return p.active == false
-    end)
-    :map(function(p)
-      return p.spec.name
-    end)
+  local inactive_plugins = {}
+  for _, plugin in ipairs(vim.pack.get()) do
+    if plugin.active == false then
+      table.insert(inactive_plugins, plugin.spec.name)
+    end
+  end
 
   vim.pack.delete(inactive_plugins)
 end, { desc = "Delete inactive plugins" })
